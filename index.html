@@ -2275,6 +2275,31 @@
 
                                     <div id="archetype-preset-banner" class="alert-banner"></div>
 
+                                    <div class="form-grid-2">
+                                        <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-hairline);border-radius:var(--radius-sm);cursor:pointer;">
+                                            <input id="settings-pojo-accessors" type="checkbox" checked>
+                                            <span class="mono" style="font-size:12px;">Standard POJO Accessors (get/set/is/has)</span>
+                                        </label>
+                                        <div class="field">
+                                            <label for="settings-pojo-patterns" class="field-label">Custom POJO Patterns</label>
+                                            <input id="settings-pojo-patterns" class="input" type="text" value="get*, set*, is*, has*, with*" placeholder="get*, set*, is*, has*, with*">
+                                        </div>
+                                    </div>
+
+                                    <details style="border:1px solid var(--border-hairline);border-radius:var(--radius-md);padding:10px 12px;background:var(--bg-panel);">
+                                        <summary class="mono" style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-primary);">Advanced: Custom Rules JSON / File Path (.conf)</summary>
+                                        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+                                            <div class="field">
+                                                <label for="settings-archetype-rules-json" class="field-label">archetypes.rulesJson (JSON array or .json file path)</label>
+                                                <textarea id="settings-archetype-rules-json" class="input" style="height:82px;padding:8px 10px;resize:vertical;" placeholder="Leave empty to use preset defaults or paste JSON array"></textarea>
+                                            </div>
+                                            <div class="field">
+                                                <label for="settings-merger-rules-json" class="field-label">merger.rulesJson (JSON array or .json file path)</label>
+                                                <textarea id="settings-merger-rules-json" class="input" style="height:72px;padding:8px 10px;resize:vertical;" placeholder="Leave empty to use preset merger defaults"></textarea>
+                                            </div>
+                                        </div>
+                                    </details>
+
                                     <div>
                                         <div class="field-label" style="margin-bottom:8px;">Active Merger Policy Rules</div>
                                         <div class="table-wrap" style="border:1px solid var(--border-hairline);border-radius:var(--radius-md);">
@@ -3855,6 +3880,10 @@
             }
             if (typeof cfg.compareEnabled === 'boolean') document.getElementById('settings-compare-enabled').checked = cfg.compareEnabled;
             if (typeof cfg.mergeEnabled === 'boolean') document.getElementById('settings-merge-enabled').checked = cfg.mergeEnabled;
+            if (typeof cfg.pojoIncludeStandardAccessors === 'boolean') document.getElementById('settings-pojo-accessors').checked = cfg.pojoIncludeStandardAccessors;
+            if (cfg.pojoCustomPatterns !== undefined) document.getElementById('settings-pojo-patterns').value = cfg.pojoCustomPatterns;
+            if (cfg.archetypeRulesPath !== undefined) document.getElementById('settings-archetype-rules-json').value = cfg.archetypeRulesPath;
+            if (cfg.mergerRulesPath !== undefined) document.getElementById('settings-merger-rules-json').value = cfg.mergerRulesPath;
             if (cfg.archetypePreset) updatePresetUIOnly(cfg.archetypePreset);
             updateDefaultOutputPreview();
             updateMarkerPreview();
@@ -3880,6 +3909,10 @@
                 endMarker: document.getElementById('settings-end-marker').value,
                 compareEnabled: String(document.getElementById('settings-compare-enabled').checked),
                 mergeEnabled: String(document.getElementById('settings-merge-enabled').checked),
+                pojoIncludeStandardAccessors: String(document.getElementById('settings-pojo-accessors').checked),
+                pojoCustomPatterns: document.getElementById('settings-pojo-patterns').value.trim(),
+                archetypeRulesPath: document.getElementById('settings-archetype-rules-json').value.trim(),
+                mergerRulesPath: document.getElementById('settings-merger-rules-json').value.trim(),
                 archetypePreset: document.getElementById('settings-archetype-preset').value
             });
 
@@ -3891,6 +3924,7 @@
                 if (r.ok) {
                     showToast('Configuration saved', 'success');
                     logToTerminal('[CONFIG] Saved configuration to disk.', 'ok');
+                    loadArchetypesInfo();
                 } else {
                     showToast('Failed to save configuration', 'error');
                 }
@@ -3964,6 +3998,12 @@
                 body: `preset=${encodeURIComponent(preset)}`
             }).then(r => r.json()).then(data => {
                 mergedStore.archetypes = data;
+                if (document.getElementById('settings-archetype-rules-json') && data.rules) {
+                    document.getElementById('settings-archetype-rules-json').value = JSON.stringify(data.rules);
+                }
+                if (document.getElementById('settings-merger-rules-json') && data.mergerRules) {
+                    document.getElementById('settings-merger-rules-json').value = JSON.stringify(data.mergerRules);
+                }
                 renderArchetypesUI(data);
                 showToast(`Preset switched to ${preset.toUpperCase()}`, 'info');
             }).catch(() => {});
@@ -3978,9 +4018,9 @@
             document.getElementById('archetype-rules-count').textContent = `${rulesLen} rules active`;
 
             const descs = {
-                bancs: 'TCS BaNCS Core — classifies {MODULE}ET (Fetch), {MODULE}BT (Mutate), {MODULE}TO, {MODULE}TC, {MODULE}PS, {MODULE}DG, and MO_* objects.',
-                spring: 'Spring MVC & Boot — classifies @RestController, @GetMapping (Fetch), @PostMapping/@PutMapping (Mutate), @Service, and @Repository.',
-                ddd: 'Domain-Driven Design — classifies AggregateRoot, ValueObject, DomainEvent, Command, Query, and Specification.'
+                bancs: 'TCS BaNCS Core — classifies {MODULE}ET (Fetch), {MODULE}BT (Mutate), {MODULE}TO, {MODULE}TC, {MODULE}PS/PB/PA, Data Getters (DATA-GETTER, DG-SIMPLE, DG-PAGING, DG-CURSOR, DG-PAGE-CURS, DG-OP), CRUD (Get/Create/Modify/SModify/MModify), Persistent Classes, and MO_* objects.',
+                spring: 'Spring MVC & Boot — classifies *Controller (CTRL), *Service (SRV), *Repository (REPO), *DTO (DTO), and *Mapper (MAPPER).',
+                ddd: 'Domain-Driven Design — classifies *Aggregate (AGGREGATE), *Entity (ENTITY), *VO (VAL-OBJ), *UseCase (USE-CASE), *Repository (REPO), and *Event (EVENT).'
             };
             document.getElementById('archetype-preset-banner').textContent = descs[preset] || descs.bancs;
 

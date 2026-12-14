@@ -13,13 +13,20 @@ public class ArchetypeClassifier {
     private String currentPreset = "bancs";
     private List<ArchetypeRule> rules = new ArrayList<>();
     private List<MergerRule> mergerRules = new ArrayList<>();
+    private boolean pojoIncludeStandardAccessors = true;
+    private String pojoCustomPatterns = "get*, set*, is*, has*, with*";
 
     public ArchetypeClassifier() {
-        this("bancs", null, null);
+        this("bancs", null, null, true, "get*, set*, is*, has*, with*");
     }
 
     public ArchetypeClassifier(String preset, String customRulesJson, String customMergerRulesJson) {
-        init(preset, customRulesJson, customMergerRulesJson);
+        this(preset, customRulesJson, customMergerRulesJson, true, "get*, set*, is*, has*, with*");
+    }
+
+    public ArchetypeClassifier(String preset, String customRulesJson, String customMergerRulesJson,
+                               boolean pojoIncludeStandardAccessors, String pojoCustomPatterns) {
+        init(preset, customRulesJson, customMergerRulesJson, pojoIncludeStandardAccessors, pojoCustomPatterns);
     }
 
     public static synchronized ArchetypeClassifier getInstance() {
@@ -30,11 +37,23 @@ public class ArchetypeClassifier {
     }
 
     public static synchronized void resetInstance(String preset, String rulesJson, String mergerRulesJson) {
-        instance = new ArchetypeClassifier(preset, rulesJson, mergerRulesJson);
+        resetInstance(preset, rulesJson, mergerRulesJson, true, "get*, set*, is*, has*, with*");
+    }
+
+    public static synchronized void resetInstance(String preset, String rulesJson, String mergerRulesJson,
+                                                  boolean pojoIncludeStandardAccessors, String pojoCustomPatterns) {
+        instance = new ArchetypeClassifier(preset, rulesJson, mergerRulesJson, pojoIncludeStandardAccessors, pojoCustomPatterns);
     }
 
     public void init(String preset, String customRulesJson, String customMergerRulesJson) {
+        init(preset, customRulesJson, customMergerRulesJson, this.pojoIncludeStandardAccessors, this.pojoCustomPatterns);
+    }
+
+    public void init(String preset, String customRulesJson, String customMergerRulesJson,
+                     boolean pojoIncludeStandardAccessors, String pojoCustomPatterns) {
         this.currentPreset = preset != null && !preset.isBlank() ? preset.trim().toLowerCase() : "bancs";
+        this.pojoIncludeStandardAccessors = pojoIncludeStandardAccessors;
+        this.pojoCustomPatterns = pojoCustomPatterns != null ? pojoCustomPatterns : "get*, set*, is*, has*, with*";
         
         List<ArchetypeRule> defaultRules = ArchetypePreset.getRulesForPreset(currentPreset);
         if (customRulesJson != null && !customRulesJson.trim().isEmpty() && !customRulesJson.trim().equals("[]")) {
@@ -63,6 +82,14 @@ public class ArchetypeClassifier {
 
     public List<MergerRule> getMergerRules() {
         return Collections.unmodifiableList(mergerRules);
+    }
+
+    public boolean isPojoIncludeStandardAccessors() {
+        return pojoIncludeStandardAccessors;
+    }
+
+    public String getPojoCustomPatterns() {
+        return pojoCustomPatterns;
     }
 
     /**
@@ -104,19 +131,47 @@ public class ArchetypeClassifier {
     }
 
     public static boolean isPojo(String methodName) {
+        return isPojo(methodName, true, "get*, set*, is*, has*, with*");
+    }
+
+    public boolean isPojoConfigured(String methodName) {
+        return isPojo(methodName, this.pojoIncludeStandardAccessors, this.pojoCustomPatterns);
+    }
+
+    public static boolean isPojo(String methodName, boolean includeStandardAccessors, String customPatterns) {
         if (methodName == null || methodName.isBlank()) return false;
         String n = methodName.replaceAll("\\(.*\\)$", "").trim();
-        if (n.equals("Get") || n.equals("Create") || n.equals("Modify")) return false;
+        if (n.equals("Get") || n.equals("Create") || n.equals("Modify")
+                || n.equals("SModify") || n.equals("MModify") || n.equals("MModidy")) {
+            return false;
+        }
 
         Set<String> standardObjectMethods = Set.of(
                 "toString", "hashCode", "equals", "canEqual", "getClass", "compareTo", "clone", "finalize", "notify", "notifyAll", "wait"
         );
         if (standardObjectMethods.contains(n)) return true;
 
-        if (n.length() > 3 && n.startsWith("get") && Character.isUpperCase(n.charAt(3))) return true;
-        if (n.length() > 3 && n.startsWith("set") && Character.isUpperCase(n.charAt(3))) return true;
-        if (n.length() > 2 && n.startsWith("is") && Character.isUpperCase(n.charAt(2))) return true;
-        if (n.length() > 3 && n.startsWith("has") && Character.isUpperCase(n.charAt(3))) return true;
+        if (includeStandardAccessors) {
+            if (n.length() > 3 && n.startsWith("get") && (Character.isUpperCase(n.charAt(3)) || Character.isDigit(n.charAt(3)) || n.charAt(3) == '_')) return true;
+            if (n.length() > 3 && n.startsWith("set") && (Character.isUpperCase(n.charAt(3)) || Character.isDigit(n.charAt(3)) || n.charAt(3) == '_')) return true;
+            if (n.length() > 2 && n.startsWith("is") && (Character.isUpperCase(n.charAt(2)) || Character.isDigit(n.charAt(2)) || n.charAt(2) == '_')) return true;
+            if (n.length() > 3 && n.startsWith("has") && (Character.isUpperCase(n.charAt(3)) || Character.isDigit(n.charAt(3)) || n.charAt(3) == '_')) return true;
+        }
+
+        if (customPatterns != null && !customPatterns.isBlank()) {
+            for (String rawPat : customPatterns.split("[,\\n]+")) {
+                String pat = rawPat.trim();
+                if (pat.isEmpty()) continue;
+                String pLower = pat.toLowerCase();
+                if (pLower.equals("get*") || pLower.equals("set*") || pLower.equals("is*") || pLower.equals("has*")) continue;
+                String regexStr = "^" + Pattern.quote(pat).replace("*", "\\E.*\\Q") + "$";
+                try {
+                    if (Pattern.compile(regexStr, Pattern.CASE_INSENSITIVE).matcher(n).matches()) {
+                        return true;
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
         return false;
     }
 
@@ -160,15 +215,8 @@ public class ArchetypeClassifier {
             }
         }
 
-        // 2. Check Persistent Class (has Get, Create, Modify methods)
-        boolean hasGet = false, hasCreate = false, hasModify = false;
-        for (MethodModel m : model.getMethods()) {
-            String mName = m.name != null ? m.name.trim() : "";
-            if (mName.equalsIgnoreCase("get")) hasGet = true;
-            if (mName.equalsIgnoreCase("create")) hasCreate = true;
-            if (mName.equalsIgnoreCase("modify")) hasModify = true;
-        }
-        if (hasGet && hasCreate && hasModify) {
+        // 2. Check Persistent Class (has Get, Create, Modify/SModify/MModify methods, or PC_ convention)
+        if (isPersistentClass(model, className)) {
             ArchetypeRule pcRule = findRuleByIdOrBadge("rule-bancs-pc", "PERSISTENT", ArchetypeRule.Target.CLASS);
             if (pcRule != null) {
                 model.setArchetype(pcRule.badge, pcRule.label, pcRule.category, pcRule.color);
@@ -179,11 +227,48 @@ public class ArchetypeClassifier {
             }
         }
 
-        // 3. Match configured class rules
+        // 3. Check Data Getter Class & 4 Structural Subtypes (Simple, Paging, Cursor, Paging Cursor)
+        if (isDataGetterClass(model, className, pkg, fullFqn)) {
+            String subtype = getDataGetterSubtype(model, className);
+            String targetId = "rule-bancs-dg-simple";
+            String defBadge = "DG-SIMPLE";
+            String defLabel = "Simple Data Getter";
+            String defColor = "#06b6d4";
+            if ("PAGE_CURSOR".equals(subtype)) {
+                targetId = "rule-bancs-dg-paging-cursor";
+                defBadge = "DG-PAGE-CURS";
+                defLabel = "Paging Cursor Data Getter";
+                defColor = "#2563eb";
+            } else if ("CURSOR".equals(subtype)) {
+                targetId = "rule-bancs-dg-cursor";
+                defBadge = "DG-CURSOR";
+                defLabel = "Cursor Data Getter";
+                defColor = "#0d9488";
+            } else if ("PAGING".equals(subtype)) {
+                targetId = "rule-bancs-dg-paging";
+                defBadge = "DG-PAGING";
+                defLabel = "Paging Data Getter";
+                defColor = "#0284c7";
+            }
+
+            ArchetypeRule specific = findRuleByIdOrBadge(targetId, defBadge, ArchetypeRule.Target.CLASS);
+            if (specific != null) {
+                model.setArchetype(specific.badge, specific.label, specific.category, specific.color);
+                return;
+            }
+            ArchetypeRule parentDg = findRuleByIdOrBadge("rule-bancs-dg", "DATA-GETTER", ArchetypeRule.Target.CLASS);
+            if (parentDg != null) {
+                model.setArchetype(defBadge, parentDg.label, parentDg.category, defColor);
+                return;
+            }
+        }
+
+        // 4. Match configured class rules
         for (ArchetypeRule rule : rules) {
             if (!rule.enabled) continue;
             if (rule.target != ArchetypeRule.Target.CLASS && rule.target != ArchetypeRule.Target.ANY) continue;
-            if (rule.id.equals("rule-bancs-mo") || rule.id.equals("rule-bancs-pc")) continue;
+            if (rule.id.equals("rule-bancs-mo") || rule.id.equals("rule-bancs-pc")
+                    || rule.id.equals("rule-bancs-dg") || rule.id.startsWith("rule-bancs-dg-")) continue;
 
             if (matchesRule(className, rule, fullFqn, pkg)) {
                 model.setArchetype(rule.badge, rule.label, rule.category, rule.color);
@@ -193,6 +278,64 @@ public class ArchetypeClassifier {
 
         // Default / Unclassified class
         model.setArchetype("CLASS", "Java Class", "GENERAL", "#64748b");
+    }
+
+    private Set<String> extractMethodNamesLower(JavaModel model) {
+        Set<String> set = new HashSet<>();
+        if (model == null) return set;
+        for (MethodModel m : model.getMethods()) {
+            if (m != null && m.name != null && !m.name.isBlank()) {
+                set.add(m.name.replaceAll("\\(.*\\)$", "").trim().toLowerCase());
+            }
+        }
+        return set;
+    }
+
+    private boolean isPersistentClass(JavaModel model, String className) {
+        if (isMessageObjectName(className)) return false;
+        Set<String> methods = extractMethodNamesLower(model);
+        boolean hasGet = methods.contains("get");
+        boolean hasCreate = methods.contains("create");
+        boolean hasModify = methods.contains("modify") || methods.contains("smodify")
+                || methods.contains("mmodify") || methods.contains("mmodidy");
+        if (hasGet && hasCreate && hasModify) return true;
+        return methods.isEmpty() && className.toUpperCase().startsWith("PC_");
+    }
+
+    private boolean isDataGetterClass(JavaModel model, String className, String pkg, String fqn) {
+        if (isMessageObjectName(className)) return false;
+        Set<String> methods = extractMethodNamesLower(model);
+        if (methods.contains("create") && (methods.contains("modify") || methods.contains("smodify")
+                || methods.contains("mmodify") || methods.contains("mmodidy"))) {
+            return false;
+        }
+        String upper = className.toUpperCase();
+        String mod = extractModule(pkg != null && !pkg.isBlank() ? pkg : fqn);
+        boolean hasModPrefix = !mod.isEmpty() && (upper.startsWith(mod + "DG") || upper.startsWith(mod + "GETTER") || upper.startsWith(mod + "GRABBER"));
+        if (hasModPrefix || upper.endsWith("DG") || upper.contains("DG")
+                || upper.endsWith("GETTER") || upper.endsWith("DATAGETTER")
+                || upper.endsWith("GRABBER") || upper.endsWith("DATAGRABBER")
+                || upper.matches("^[A-Z]{2,4}DG.*")) {
+            return true;
+        }
+        boolean isCursor = methods.contains("open") && methods.contains("fetch") && methods.contains("close");
+        boolean isPaging = methods.contains("getmfwd") && methods.contains("getmbwd");
+        return isCursor || isPaging;
+    }
+
+    private String getDataGetterSubtype(JavaModel model, String className) {
+        Set<String> methods = extractMethodNamesLower(model);
+        boolean isCursor = methods.contains("open") && methods.contains("fetch") && methods.contains("close");
+        boolean isPaging = methods.contains("getmfwd") && methods.contains("getmbwd");
+        if (isCursor && isPaging) return "PAGE_CURSOR";
+        if (isCursor) return "CURSOR";
+        if (isPaging) return "PAGING";
+        if (methods.contains("get")) return "SIMPLE";
+        String upper = className != null ? className.toUpperCase() : "";
+        if ((upper.contains("PAGE") || upper.contains("PAGING")) && upper.contains("CURSOR")) return "PAGE_CURSOR";
+        if (upper.contains("CURSOR")) return "CURSOR";
+        if (upper.contains("PAGE") || upper.contains("PAGING") || upper.contains("MFWD") || upper.contains("MBWD")) return "PAGING";
+        return "SIMPLE";
     }
 
     /**
@@ -205,9 +348,10 @@ public class ArchetypeClassifier {
         String className = classModel != null ? classModel.getSimpleClassName() : method.className;
         String fqn = (className != null ? className + "." : "") + mName;
 
-        // 1. Check if it's a persistent lifecycle method (Get, Create, Modify on a Persistent class)
+        // 1. Check if it's a persistent lifecycle method (Get, Create, Modify/SModify/MModify on a Persistent class)
         if (classModel != null && "PERSISTENT".equals(classModel.getArchetypeBadge()) &&
-                (mName.equals("Get") || mName.equals("Create") || mName.equals("Modify"))) {
+                (mName.equals("Get") || mName.equals("Create") || mName.equals("Modify")
+                        || mName.equals("SModify") || mName.equals("MModify") || mName.equals("MModidy"))) {
             method.archetypeBadge = "LIFECYCLE";
             method.archetypeLabel = "Persistent Lifecycle (" + mName + ")";
             method.archetypeCategory = "PERSISTENCE";
@@ -216,8 +360,8 @@ public class ArchetypeClassifier {
             return;
         }
 
-        // 2. Check standard POJO / Accessor
-        if (isPojo(mName)) {
+        // 2. Check standard / configured POJO accessor
+        if (isPojoConfigured(mName)) {
             method.archetypeBadge = "POJO";
             method.archetypeLabel = "Accessor / POJO";
             method.archetypeCategory = "ACCESSOR";

@@ -171,27 +171,7 @@ public class WebServer {
             config.load();
 
             if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-                String json = String.format(
-                    "{\"configFilePath\":\"%s\",\"mode\":\"%s\",\"sourceFolder\":\"%s\",\"outputDir\":\"%s\",\"threads\":%d,\"serverPort\":%d,\"activeRunFolder\":\"%s\",\"oldPath\":\"%s\",\"newPath\":\"%s\",\"existingPath\":\"%s\",\"generatedPath\":\"%s\",\"startMarker\":\"%s\",\"endMarker\":\"%s\",\"compareEnabled\":%b,\"mergeEnabled\":%b,\"archetypePreset\":\"%s\",\"archetypeRulesPath\":\"%s\",\"mergerRulesPath\":\"%s\"}",
-                    escapeJson(config.getConfigFilePath()),
-                    escapeJson(config.getMode().name().toLowerCase()),
-                    escapeJson(config.getSourceFolder()),
-                    escapeJson(config.getOutputDir()),
-                    config.getThreads(),
-                    config.getServerPort(),
-                    escapeJson(config.getActiveRunFolder()),
-                    escapeJson(config.getOldPath()),
-                    escapeJson(config.getNewPath()),
-                    escapeJson(config.getExistingPath()),
-                    escapeJson(config.getGeneratedPath()),
-                    escapeJson(config.getStartMarker()),
-                    escapeJson(config.getEndMarker()),
-                    config.isCompareEnabled(),
-                    config.isMergeEnabled(),
-                    escapeJson(config.getArchetypePreset()),
-                    escapeJson(config.getArchetypeRulesPath()),
-                    escapeJson(config.getMergerRulesPath())
-                );
+                String json = configToJson(config);
                 exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
                 byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, bytes.length);
@@ -225,13 +205,27 @@ public class WebServer {
                 if (params.containsKey("endMarker")) config.setEndMarker(params.get("endMarker"));
                 if (params.containsKey("compareEnabled")) config.setCompareEnabled(Boolean.parseBoolean(params.get("compareEnabled")));
                 if (params.containsKey("mergeEnabled")) config.setMergeEnabled(Boolean.parseBoolean(params.get("mergeEnabled")));
+                if (params.containsKey("pojoIncludeStandardAccessors")) {
+                    config.setPojoIncludeStandardAccessors(Boolean.parseBoolean(params.get("pojoIncludeStandardAccessors")));
+                }
+                if (params.containsKey("pojoCustomPatterns")) {
+                    config.setPojoCustomPatterns(params.get("pojoCustomPatterns"));
+                }
                 if (params.containsKey("archetypePreset")) {
-                    String p = params.get("archetypePreset");
+                    String p = params.get("archetypePreset").trim().toLowerCase();
+                    if (!p.equalsIgnoreCase(config.getArchetypePreset())) {
+                        config.setArchetypesRulesJson("");
+                        config.setMergerRulesJson("");
+                    }
                     config.setArchetypePreset(p);
-                    com.javalens.archetype.ArchetypeClassifier.resetInstance(p, null, null);
                 }
                 if (params.containsKey("archetypeRulesPath")) config.setArchetypeRulesPath(params.get("archetypeRulesPath"));
+                else if (params.containsKey("archetypesRulesJson")) config.setArchetypesRulesJson(params.get("archetypesRulesJson"));
+
                 if (params.containsKey("mergerRulesPath")) config.setMergerRulesPath(params.get("mergerRulesPath"));
+                else if (params.containsKey("mergerRulesJson")) config.setMergerRulesJson(params.get("mergerRulesJson"));
+
+                config.syncClassifier();
 
                 // Save to active .conf file on local machine
                 config.save();
@@ -242,22 +236,59 @@ public class WebServer {
         }
     }
 
+    private static String configToJson(Config config) {
+        return String.format(
+            "{\"configFilePath\":\"%s\",\"mode\":\"%s\",\"sourceFolder\":\"%s\",\"outputDir\":\"%s\",\"threads\":%d,\"serverPort\":%d,\"activeRunFolder\":\"%s\",\"oldPath\":\"%s\",\"newPath\":\"%s\",\"existingPath\":\"%s\",\"generatedPath\":\"%s\",\"startMarker\":\"%s\",\"endMarker\":\"%s\",\"compareEnabled\":%b,\"mergeEnabled\":%b,\"archetypePreset\":\"%s\",\"archetypeRulesPath\":\"%s\",\"mergerRulesPath\":\"%s\",\"pojoIncludeStandardAccessors\":%b,\"pojoCustomPatterns\":\"%s\"}",
+            escapeJson(config.getConfigFilePath()),
+            escapeJson(config.getMode().name().toLowerCase()),
+            escapeJson(config.getSourceFolder()),
+            escapeJson(config.getOutputDir()),
+            config.getThreads(),
+            config.getServerPort(),
+            escapeJson(config.getActiveRunFolder()),
+            escapeJson(config.getOldPath()),
+            escapeJson(config.getNewPath()),
+            escapeJson(config.getExistingPath()),
+            escapeJson(config.getGeneratedPath()),
+            escapeJson(config.getStartMarker()),
+            escapeJson(config.getEndMarker()),
+            config.isCompareEnabled(),
+            config.isMergeEnabled(),
+            escapeJson(config.getArchetypePreset()),
+            escapeJson(config.getArchetypeRulesPath()),
+            escapeJson(config.getMergerRulesPath()),
+            config.isPojoIncludeStandardAccessors(),
+            escapeJson(config.getPojoCustomPatterns())
+        );
+    }
+
     private static class ArchetypesHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            com.javalens.archetype.ArchetypeClassifier classifier = com.javalens.archetype.ArchetypeClassifier.getInstance();
+            Config cfg = new Config();
+            cfg.load();
 
             if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                 Map<String, String> params = parseBodyParams(exchange);
                 if (params.containsKey("preset")) {
                     String newPreset = params.get("preset").trim().toLowerCase();
-                    classifier.init(newPreset, null, null);
-                    Config cfg = new Config();
-                    cfg.load();
                     cfg.setArchetypePreset(newPreset);
-                    cfg.save();
+                    if (!params.containsKey("rulesJson")) cfg.setArchetypesRulesJson("");
+                    if (!params.containsKey("mergerRulesJson")) cfg.setMergerRulesJson("");
                 }
+                if (params.containsKey("rulesJson")) cfg.setArchetypesRulesJson(params.get("rulesJson"));
+                if (params.containsKey("mergerRulesJson")) cfg.setMergerRulesJson(params.get("mergerRulesJson"));
+                if (params.containsKey("pojoIncludeStandardAccessors")) {
+                    cfg.setPojoIncludeStandardAccessors(Boolean.parseBoolean(params.get("pojoIncludeStandardAccessors")));
+                }
+                if (params.containsKey("pojoCustomPatterns")) {
+                    cfg.setPojoCustomPatterns(params.get("pojoCustomPatterns"));
+                }
+                cfg.syncClassifier();
+                cfg.save();
             }
+
+            com.javalens.archetype.ArchetypeClassifier classifier = com.javalens.archetype.ArchetypeClassifier.getInstance();
 
             StringBuilder rulesJson = new StringBuilder("[");
             List<com.javalens.archetype.ArchetypeRule> curRules = classifier.getRules();
@@ -276,8 +307,10 @@ public class WebServer {
             mergerRulesJson.append("]");
 
             String json = String.format(
-                "{\"preset\":\"%s\",\"presets\":[\"bancs\",\"spring\",\"ddd\"],\"rules\":%s,\"mergerRules\":%s}",
+                "{\"preset\":\"%s\",\"presets\":[\"bancs\",\"spring\",\"ddd\"],\"pojoIncludeStandardAccessors\":%b,\"pojoCustomPatterns\":\"%s\",\"rules\":%s,\"mergerRules\":%s}",
                 escapeJson(classifier.getCurrentPreset()),
+                classifier.isPojoIncludeStandardAccessors(),
+                escapeJson(classifier.getPojoCustomPatterns()),
                 rulesJson,
                 mergerRulesJson
             );
@@ -311,24 +344,7 @@ public class WebServer {
             }
             Config config = new Config();
             config.loadProperties(path.trim());
-            String json = String.format(
-                "{\"configFilePath\":\"%s\",\"mode\":\"%s\",\"sourceFolder\":\"%s\",\"outputDir\":\"%s\",\"threads\":%d,\"serverPort\":%d,\"activeRunFolder\":\"%s\",\"oldPath\":\"%s\",\"newPath\":\"%s\",\"existingPath\":\"%s\",\"generatedPath\":\"%s\",\"startMarker\":\"%s\",\"endMarker\":\"%s\",\"compareEnabled\":%b,\"mergeEnabled\":%b}",
-                escapeJson(config.getConfigFilePath()),
-                escapeJson(config.getMode().name().toLowerCase()),
-                escapeJson(config.getSourceFolder()),
-                escapeJson(config.getOutputDir()),
-                config.getThreads(),
-                config.getServerPort(),
-                escapeJson(config.getActiveRunFolder()),
-                escapeJson(config.getOldPath()),
-                escapeJson(config.getNewPath()),
-                escapeJson(config.getExistingPath()),
-                escapeJson(config.getGeneratedPath()),
-                escapeJson(config.getStartMarker()),
-                escapeJson(config.getEndMarker()),
-                config.isCompareEnabled(),
-                config.isMergeEnabled()
-            );
+            String json = configToJson(config);
             exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, bytes.length);
@@ -891,7 +907,11 @@ public class WebServer {
 
     private static String escapeJson(String raw) {
         if (raw == null) return "";
-        return raw.replace("\\", "\\\\").replace("\"", "\\\"");
+        return raw.replace("\\", "\\\\")
+                  .replace("\"", "\\\"")
+                  .replace("\n", "\\n")
+                  .replace("\r", "\\r")
+                  .replace("\t", "\\t");
     }
 
     private static class BrowseHandler implements HttpHandler {

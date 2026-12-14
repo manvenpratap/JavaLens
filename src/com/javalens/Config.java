@@ -35,6 +35,8 @@ public class Config {
     private String archetypesPreset = "bancs";
     private String archetypesRulesJson = "";
     private String mergerRulesJson = "";
+    private boolean pojoIncludeStandardAccessors = true;
+    private String pojoCustomPatterns = "get*, set*, is*, has*, with*";
 
     /**
      * Resolves the configuration file location following priority:
@@ -177,32 +179,28 @@ public class Config {
                         break;
                     case "--archetype-preset":
                     case "--archetypes-preset":
-                        if (i + 1 < args.length) config.archetypesPreset = args[++i];
+                        if (i + 1 < args.length) {
+                            config.archetypesPreset = args[++i];
+                            config.archetypesRulesJson = "";
+                            config.mergerRulesJson = "";
+                        }
                         break;
                     case "--archetype-rules":
                     case "--archetypes-rules":
                         if (i + 1 < args.length) {
-                            String rArg = args[++i];
-                            if (Files.exists(Paths.get(rArg))) {
-                                try {
-                                    config.archetypesRulesJson = Files.readString(Paths.get(rArg));
-                                } catch (Exception ignored) {}
-                            } else {
-                                config.archetypesRulesJson = rArg;
-                            }
+                            config.archetypesRulesJson = resolveRulesValue(args[++i]);
                         }
                         break;
                     case "--merger-rules":
                         if (i + 1 < args.length) {
-                            String mArg = args[++i];
-                            if (Files.exists(Paths.get(mArg))) {
-                                try {
-                                    config.mergerRulesJson = Files.readString(Paths.get(mArg));
-                                } catch (Exception ignored) {}
-                            } else {
-                                config.mergerRulesJson = mArg;
-                            }
+                            config.mergerRulesJson = resolveRulesValue(args[++i]);
                         }
+                        break;
+                    case "--pojo-accessors":
+                        if (i + 1 < args.length) config.pojoIncludeStandardAccessors = Boolean.parseBoolean(args[++i]);
+                        break;
+                    case "--pojo-patterns":
+                        if (i + 1 < args.length) config.pojoCustomPatterns = args[++i];
                         break;
                     case "--save-config":
                         if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
@@ -249,9 +247,7 @@ public class Config {
         }
 
         if (saveAndExit) {
-            com.javalens.archetype.ArchetypeClassifier.resetInstance(
-                config.archetypesPreset, config.archetypesRulesJson, config.mergerRulesJson
-            );
+            config.syncClassifier();
             config.saveProperties(saveConfigTarget);
             System.out.println("JavaLens configuration written to: " + saveConfigTarget);
             System.exit(0);
@@ -285,9 +281,7 @@ public class Config {
         }
 
         // Initialize active archetype classifier singleton with loaded config
-        com.javalens.archetype.ArchetypeClassifier.resetInstance(
-            config.archetypesPreset, config.archetypesRulesJson, config.mergerRulesJson
-        );
+        config.syncClassifier();
 
         return config;
     }
@@ -384,11 +378,42 @@ public class Config {
                     this.serverPort = Integer.parseInt(pVal.trim());
                 } catch (NumberFormatException ignored) {}
             }
-            // Archetypes & Merger Rules
+            // Archetypes, POJO & Merger Rules
             this.archetypesPreset = getProp(props, archetypesPreset, "archetypes.preset", "archetype.preset", "archetypesPreset");
-            this.archetypesRulesJson = getProp(props, archetypesRulesJson, "archetypes.rulesJson", "archetype.rulesJson", "archetypesRulesJson");
-            this.mergerRulesJson = getProp(props, mergerRulesJson, "merger.rulesJson", "mergerRulesJson");
+            String loadedRules = getProp(props, archetypesRulesJson, "archetypes.rulesJson", "archetype.rulesJson", "archetypesRulesJson", "archetypes.rulesFile");
+            this.archetypesRulesJson = resolveRulesValue(loadedRules);
+            String loadedMerger = getProp(props, mergerRulesJson, "merger.rulesJson", "mergerRulesJson", "merger.rulesFile");
+            this.mergerRulesJson = resolveRulesValue(loadedMerger);
+            if (props.containsKey("pojo.includeStandardAccessors") || props.containsKey("pojoIncludeStandardAccessors")) {
+                String pVal = props.getProperty("pojo.includeStandardAccessors", props.getProperty("pojoIncludeStandardAccessors", "true"));
+                this.pojoIncludeStandardAccessors = Boolean.parseBoolean(pVal.trim());
+            }
+            this.pojoCustomPatterns = getProp(props, pojoCustomPatterns, "pojo.customPatterns", "pojoCustomPatterns");
+            syncClassifier();
         }
+    }
+
+    public void syncClassifier() {
+        com.javalens.archetype.ArchetypeClassifier.resetInstance(
+            archetypesPreset,
+            resolveRulesValue(archetypesRulesJson),
+            resolveRulesValue(mergerRulesJson),
+            pojoIncludeStandardAccessors,
+            pojoCustomPatterns
+        );
+    }
+
+    private static String resolveRulesValue(String val) {
+        if (val == null) return "";
+        String trimmed = val.trim();
+        if (trimmed.isEmpty() || trimmed.startsWith("[")) return trimmed;
+        Path p = Paths.get(trimmed);
+        if (Files.exists(p) && Files.isRegularFile(p)) {
+            try {
+                return Files.readString(p).trim();
+            } catch (IOException ignored) {}
+        }
+        return trimmed;
     }
 
     private static String getProp(Properties props, String defaultVal, String... keys) {
@@ -452,6 +477,10 @@ public class Config {
 
         sb.append("# Web GUI Server Port\n");
         sb.append("server.port=").append(serverPort).append("\n\n");
+
+        sb.append("# POJO Classification Rules\n");
+        sb.append("pojo.includeStandardAccessors=").append(pojoIncludeStandardAccessors).append("\n");
+        sb.append("pojo.customPatterns=").append(pojoCustomPatterns != null ? pojoCustomPatterns : "get*, set*, is*, has*, with*").append("\n\n");
 
         sb.append("# Class & Method Archetype Configuration\n");
         sb.append("archetypes.preset=").append(archetypesPreset != null ? archetypesPreset : "bancs").append("\n");
@@ -601,6 +630,8 @@ public class Config {
         System.out.println("  --archetype-preset <name>                       Archetype preset (bancs, spring, ddd; default: bancs)");
         System.out.println("  --archetype-rules <json|file>                   Custom class/method archetype rules JSON or file");
         System.out.println("  --merger-rules <json|file>                      Custom archetype merger rules JSON or file");
+        System.out.println("  --pojo-accessors <true|false>                   Treat get*/set*/is*/has* as POJO accessors");
+        System.out.println("  --pojo-patterns <csv>                           Custom POJO method wildcard patterns");
         System.out.println("  --save-config [path]                            Write current runtime configuration to .conf file and exit");
         System.out.println("  -h, --help                                      Show this help message");
     }
@@ -651,4 +682,8 @@ public class Config {
     public void setArchetypeRulesPath(String path) { this.archetypesRulesJson = path; }
     public String getMergerRulesPath() { return mergerRulesJson; }
     public void setMergerRulesPath(String path) { this.mergerRulesJson = path; }
+    public boolean isPojoIncludeStandardAccessors() { return pojoIncludeStandardAccessors; }
+    public void setPojoIncludeStandardAccessors(boolean pojoIncludeStandardAccessors) { this.pojoIncludeStandardAccessors = pojoIncludeStandardAccessors; }
+    public String getPojoCustomPatterns() { return pojoCustomPatterns; }
+    public void setPojoCustomPatterns(String pojoCustomPatterns) { this.pojoCustomPatterns = pojoCustomPatterns != null ? pojoCustomPatterns : ""; }
 }
