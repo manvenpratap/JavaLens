@@ -21,6 +21,15 @@ public class MethodModel {
     public String archetypeColor = "#64748b";
     public String mergerAction = "MARKER_MERGE";
 
+    // Body, Mastercraft & STUB Analysis Fields
+    public String bodyClassification = "BUSINESS_CODE";
+    public boolean stub = false;
+    public String stubReason = "NONE";
+    public boolean mastercraftGenerated = false;
+    public String mastercraftReason = "NONE";
+    public int statementCount = 0;
+    public transient String sourceContext = "";
+
     public MethodModel(String file, String packageName, String className, String name,
                        String returnType, String modifiers, String parameters, int parameterCount,
                        String throwsList, String annotations, String kind, String paramTypes) {
@@ -74,5 +83,25 @@ public class MethodModel {
 
     public String getMergerAction() {
         return mergerAction != null ? mergerAction : "MARKER_MERGE";
+    }
+
+    public String getBodyClassification() {
+        return bodyClassification != null ? bodyClassification : "BUSINESS_CODE";
+    }
+
+    public String getStubFlag() {
+        return stub ? "YES" : "NO";
+    }
+
+    public String getStubReason() {
+        return stubReason != null && !stubReason.isEmpty() ? stubReason : "NONE";
+    }
+
+    public String getMastercraftFlag() {
+        return mastercraftGenerated ? "YES" : "NO";
+    }
+
+    public String getMastercraftReason() {
+        return mastercraftReason != null && !mastercraftReason.isEmpty() ? mastercraftReason : "NONE";
     }
 }

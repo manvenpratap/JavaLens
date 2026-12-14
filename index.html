@@ -1835,6 +1835,8 @@
                                             <button type="button" class="chip" data-mod="public" onclick="setModifierFilter('public', this)">Public</button>
                                             <button type="button" class="chip" data-mod="private" onclick="setModifierFilter('private', this)">Private</button>
                                             <button type="button" class="chip" data-mod="static" onclick="setModifierFilter('static', this)">Static</button>
+                                            <button type="button" class="chip" data-mod="mastercraft" onclick="setModifierFilter('mastercraft', this)">Mastercraft</button>
+                                            <button type="button" class="chip" data-mod="stubs" onclick="setModifierFilter('stubs', this)">Stubs</button>
                                         </div>
                                     </div>
 
@@ -2823,7 +2825,13 @@
                     archetypeBadge: m.archetype_badge || '',
                     archetypeLabel: m.archetype_label || '',
                     archetypeColor: safeHexColor(m.archetype_color),
-                    mergerAction: m.merger_action || ''
+                    mergerAction: m.merger_action || '',
+                    bodyClassification: m.body_classification || 'BUSINESS_CODE',
+                    isStub: String(m.is_stub || '').toUpperCase() === 'YES',
+                    stubReason: m.stub_reason || 'NONE',
+                    isMastercraft: String(m.is_mastercraft || '').toUpperCase() === 'YES',
+                    mastercraftReason: m.mastercraft_reason || 'NONE',
+                    statementCount: Number(m.statement_count || 0)
                 });
             });
 
@@ -2898,14 +2906,25 @@
             }
             const counts = {};
             const colors = {};
+            let mcCount = 0;
+            let stubCount = 0;
+            let bizCount = 0;
             methods.forEach(m => {
                 const key = m.archetype_badge || 'UNCLASSIFIED';
                 counts[key] = (counts[key] || 0) + 1;
                 colors[key] = safeHexColor(m.archetype_color, '#10b981');
+                if (String(m.is_mastercraft || '').toUpperCase() === 'YES') mcCount++;
+                if (String(m.is_stub || '').toUpperCase() === 'YES') stubCount++;
+                if ((m.body_classification || '') === 'BUSINESS_CODE') bizCount++;
             });
             const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
             if (totalLbl) totalLbl.textContent = `${methods.length} total`;
             host.textContent = '';
+            const summaryStrip = document.createElement('div');
+            summaryStrip.className = 'chip-row';
+            summaryStrip.style.marginBottom = '4px';
+            summaryStrip.innerHTML = `<span class="badge badge-emerald">Business Code: ${bizCount}</span><span class="badge badge-sky">Mastercraft: ${mcCount}</span><span class="badge ${stubCount > 0 ? 'badge-amber' : ''}">Stubs: ${stubCount}</span>`;
+            host.appendChild(summaryStrip);
             sorted.forEach(([label, count]) => {
                 const pct = Math.round((count / methods.length) * 100);
                 const row = document.createElement('div');
@@ -3071,8 +3090,10 @@
 
             if (activeSubTab === 'methods') {
                 let items = fileData.methods;
-                if (currentModifierFilter !== 'all') items = items.filter(m => m.mods.includes(currentModifierFilter));
-                if (q) items = items.filter(m => `${m.name} ${m.ret} ${m.params} ${m.archetypeBadge}`.toLowerCase().includes(q));
+                if (currentModifierFilter === 'mastercraft') items = items.filter(m => m.isMastercraft);
+                else if (currentModifierFilter === 'stubs') items = items.filter(m => m.isStub);
+                else if (currentModifierFilter !== 'all') items = items.filter(m => m.mods.includes(currentModifierFilter));
+                if (q) items = items.filter(m => `${m.name} ${m.ret} ${m.params} ${m.archetypeBadge} ${m.stubReason} ${m.mastercraftReason}`.toLowerCase().includes(q));
 
                 if (items.length === 0) {
                     area.innerHTML = `<div class="empty-state"><p>No methods match the current filter.</p><button type="button" class="btn btn-sm" onclick="clearAnalysisSearch()">Clear Filters</button></div>`;
@@ -3081,7 +3102,7 @@
 
                 const table = document.createElement('table');
                 table.className = 'data-table mobile-cards';
-                table.innerHTML = `<thead><tr><th>Method</th><th>Return</th><th>Modifiers</th><th>Policy</th><th>Params</th><th></th></tr></thead><tbody></tbody>`;
+                table.innerHTML = `<thead><tr><th>Method &amp; Classification</th><th>Return</th><th>Modifiers</th><th>Policy</th><th>Params</th><th></th></tr></thead><tbody></tbody>`;
                 const tbody = table.querySelector('tbody');
 
                 items.forEach((m, idx) => {
@@ -3090,13 +3111,19 @@
                     tr.style.setProperty('--row-delay', `${Math.min(idx, 7) * 30}ms`);
 
                     const archHtml = m.archetypeBadge
-                        ? `<span class="badge" style="color:${m.archetypeColor};border-color:${m.archetypeColor}55;background:${m.archetypeColor}18;">${escapeHTML(m.archetypeBadge)}</span> `
+                        ? `<span class="badge" style="color:${m.archetypeColor};border-color:${m.archetypeColor}55;background:${m.archetypeColor}18;" title="${escapeHTML(m.archetypeLabel)}">${escapeHTML(m.archetypeBadge)}</span> `
+                        : '';
+                    const mcHtml = m.isMastercraft
+                        ? `<span class="badge badge-sky" title="Mastercraft: ${escapeHTML(m.mastercraftReason)}">MASTERCRAFT</span> `
+                        : '';
+                    const stubHtml = m.isStub
+                        ? `<span class="badge badge-amber" title="Stub (${escapeHTML(m.stubReason)})">STUB</span> `
                         : '';
                     const modsHtml = m.mods.map(renderModifierBadge).join(' ') || '—';
                     const policyHtml = m.mergerAction ? `<span class="badge">${escapeHTML(m.mergerAction)}</span>` : '—';
 
                     tr.innerHTML = `
-                        <td data-label="Method">${archHtml}<strong style="color:var(--text-primary);">${escapeHTML(m.name)}</strong><span style="color:var(--sky);">${escapeHTML(m.params)}</span></td>
+                        <td data-label="Method">${archHtml}${mcHtml}${stubHtml}<strong style="color:var(--text-primary);">${escapeHTML(m.name)}</strong><span style="color:var(--sky);">${escapeHTML(m.params)}</span></td>
                         <td data-label="Return" style="color:var(--accent);">${escapeHTML(m.ret)}</td>
                         <td data-label="Modifiers">${modsHtml}</td>
                         <td data-label="Policy">${policyHtml}</td>
@@ -4049,7 +4076,7 @@
         /* ── Exports (Client CSV & Backend Format Downloads) ─────────────────── */
         function downloadActiveMethodsCsv() {
             if (!mergedStore.methods.length) return showToast('No methods indexed yet', 'warning');
-            exportCsv('java_methods.csv', mergedStore.methods, ['file', 'package', 'class', 'method_name', 'return_type', 'modifiers', 'parameters', 'parameter_count', 'throws', 'annotations', 'kind']);
+            exportCsv('java_methods.csv', mergedStore.methods, ['file', 'package', 'class', 'method_name', 'return_type', 'modifiers', 'parameters', 'parameter_count', 'throws', 'annotations', 'kind', 'archetype_badge', 'body_classification', 'is_stub', 'stub_reason', 'is_mastercraft', 'mastercraft_reason', 'statement_count']);
         }
         function downloadActiveAttributesCsv() {
             if (!mergedStore.attributes.length) return showToast('No attributes indexed yet', 'warning');

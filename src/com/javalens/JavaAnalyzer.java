@@ -34,7 +34,8 @@ public class JavaAnalyzer {
     public static final String[] METH_HDR = {
         "file", "package", "class", "method_name", "return_type",
         "modifiers", "parameters", "parameter_count", "throws", "annotations", "kind",
-        "archetype_badge", "archetype_label", "archetype_category", "archetype_color", "merger_action"
+        "archetype_badge", "archetype_label", "archetype_category", "archetype_color", "merger_action",
+        "body_classification", "is_stub", "stub_reason", "is_mastercraft", "mastercraft_reason", "statement_count"
     };
 
     // ── Entry point ───────────────────────────────────────────────────────────
@@ -188,7 +189,9 @@ public class JavaAnalyzer {
             methQ.put(new String[]{
                 relPath, pkg, m.className, m.name, m.returnType, m.modifiers,
                 m.parameters, String.valueOf(m.parameterCount), m.throwsList, m.annotations, m.kind,
-                m.getArchetypeBadge(), m.getArchetypeLabel(), m.getArchetypeCategory(), m.getArchetypeColor(), m.getMergerAction()
+                m.getArchetypeBadge(), m.getArchetypeLabel(), m.getArchetypeCategory(), m.getArchetypeColor(), m.getMergerAction(),
+                m.getBodyClassification(), m.getStubFlag(), m.getStubReason(),
+                m.getMastercraftFlag(), m.getMastercraftReason(), String.valueOf(m.statementCount)
             });
         }
     }

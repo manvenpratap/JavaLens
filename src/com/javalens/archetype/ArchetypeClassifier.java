@@ -15,6 +15,8 @@ public class ArchetypeClassifier {
     private List<MergerRule> mergerRules = new ArrayList<>();
     private boolean pojoIncludeStandardAccessors = true;
     private String pojoCustomPatterns = "get*, set*, is*, has*, with*";
+    private String mastercraftMarkers = "START_MERGE,Mastercraft,Auto-generated,@generated,CodeGen";
+    private boolean detectLogOnlyStubs = true;
 
     public ArchetypeClassifier() {
         this("bancs", null, null, true, "get*, set*, is*, has*, with*");
@@ -42,7 +44,19 @@ public class ArchetypeClassifier {
 
     public static synchronized void resetInstance(String preset, String rulesJson, String mergerRulesJson,
                                                   boolean pojoIncludeStandardAccessors, String pojoCustomPatterns) {
-        instance = new ArchetypeClassifier(preset, rulesJson, mergerRulesJson, pojoIncludeStandardAccessors, pojoCustomPatterns);
+        resetInstance(preset, rulesJson, mergerRulesJson, pojoIncludeStandardAccessors, pojoCustomPatterns,
+                      "START_MERGE,Mastercraft,Auto-generated,@generated,CodeGen", true);
+    }
+
+    public static synchronized void resetInstance(String preset, String rulesJson, String mergerRulesJson,
+                                                  boolean pojoIncludeStandardAccessors, String pojoCustomPatterns,
+                                                  String mastercraftMarkers, boolean detectLogOnlyStubs) {
+        ArchetypeClassifier next = new ArchetypeClassifier(preset, rulesJson, mergerRulesJson, pojoIncludeStandardAccessors, pojoCustomPatterns);
+        if (mastercraftMarkers != null && !mastercraftMarkers.isBlank()) {
+            next.mastercraftMarkers = mastercraftMarkers;
+        }
+        next.detectLogOnlyStubs = detectLogOnlyStubs;
+        instance = next;
     }
 
     public void init(String preset, String customRulesJson, String customMergerRulesJson) {
@@ -348,6 +362,12 @@ public class ArchetypeClassifier {
         String className = classModel != null ? classModel.getSimpleClassName() : method.className;
         String fqn = (className != null ? className + "." : "") + mName;
 
+        assignMethodArchetype(method, classModel, mName, pkg, fqn);
+        method.mergerAction = resolveMergerAction(method, classModel);
+        finalizeMethodOriginAndBody(method, classModel);
+    }
+
+    private void assignMethodArchetype(MethodModel method, JavaModel classModel, String mName, String pkg, String fqn) {
         // 1. Check if it's a persistent lifecycle method (Get, Create, Modify/SModify/MModify on a Persistent class)
         if (classModel != null && "PERSISTENT".equals(classModel.getArchetypeBadge()) &&
                 (mName.equals("Get") || mName.equals("Create") || mName.equals("Modify")
@@ -356,7 +376,6 @@ public class ArchetypeClassifier {
             method.archetypeLabel = "Persistent Lifecycle (" + mName + ")";
             method.archetypeCategory = "PERSISTENCE";
             method.archetypeColor = "#6366f1";
-            method.mergerAction = resolveMergerAction(method, classModel);
             return;
         }
 
@@ -366,7 +385,6 @@ public class ArchetypeClassifier {
             method.archetypeLabel = "Accessor / POJO";
             method.archetypeCategory = "ACCESSOR";
             method.archetypeColor = "#71717a";
-            method.mergerAction = resolveMergerAction(method, classModel);
             return;
         }
 
@@ -380,7 +398,6 @@ public class ArchetypeClassifier {
                 method.archetypeLabel = rule.label;
                 method.archetypeCategory = rule.category;
                 method.archetypeColor = rule.color;
-                method.mergerAction = resolveMergerAction(method, classModel);
                 return;
             }
         }
@@ -390,7 +407,75 @@ public class ArchetypeClassifier {
         method.archetypeLabel = method.isConstructor() ? "Constructor" : "Member Method";
         method.archetypeCategory = "GENERAL";
         method.archetypeColor = "#64748b";
-        method.mergerAction = resolveMergerAction(method, classModel);
+    }
+
+    private static final Set<String> MASTERCRAFT_METHOD_ARCHETYPES = Set.of(
+        "FETCH", "MUTATE", "TASK-OWN", "TASK-COMMON", "BATCH", "PRE-BATCH", "POST-BATCH",
+        "DG-OP", "CRUD", "LIFECYCLE"
+    );
+    private static final Set<String> MASTERCRAFT_CLASS_ARCHETYPES = Set.of(
+        "PERSISTENT", "DATA-GETTER", "DG-SIMPLE", "DG-PAGING", "DG-CURSOR", "DG-PAGE-CURS", "MSG-OBJECT"
+    );
+
+    private void finalizeMethodOriginAndBody(MethodModel method, JavaModel classModel) {
+        if (!detectLogOnlyStubs && "LOG_ONLY_STUB".equals(method.stubReason)) {
+            method.stub = false;
+            method.stubReason = "NONE";
+        }
+
+        // Determine Mastercraft / generator origin
+        String anns = method.annotations != null ? method.annotations.toLowerCase() : "";
+        String mBadge = method.getArchetypeBadge();
+        String cBadge = classModel != null ? classModel.getArchetypeBadge() : "";
+        String pkg = classModel != null ? classModel.getPackageName() : method.packageName;
+        String mod = extractModule(pkg != null && !pkg.isBlank() ? pkg : method.className);
+        boolean isDgNamedMethod = method.name != null && (
+                (!mod.isEmpty() && method.name.toUpperCase().startsWith(mod + "DG"))
+                || method.name.toUpperCase().matches("^[A-Z]{2,4}DG.*"));
+
+        if (anns.contains("@generated") || anns.contains("generated") || anns.contains("mastercraft")) {
+            method.mastercraftGenerated = true;
+            method.mastercraftReason = "GENERATOR_ANNOTATION";
+        } else if (MASTERCRAFT_METHOD_ARCHETYPES.contains(mBadge)
+                || isDgNamedMethod
+                || (MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge) && ("POJO".equals(mBadge) || "LIFECYCLE".equals(mBadge) || "DG-OP".equals(mBadge) || "CRUD".equals(mBadge)))) {
+            method.mastercraftGenerated = true;
+            method.mastercraftReason = "MASTERCRAFT_ARCHETYPE";
+        } else if (matchesMastercraftMarker(method.sourceContext)) {
+            method.mastercraftGenerated = true;
+            method.mastercraftReason = "MASTERCRAFT_MARKER";
+        } else {
+            method.mastercraftGenerated = false;
+            method.mastercraftReason = "NONE";
+        }
+
+        // Finalize body classification summary
+        if ("ABSTRACT_OR_INTERFACE".equals(method.bodyClassification)) {
+            return;
+        }
+        if (method.stub) {
+            method.bodyClassification = "STUB";
+        } else if (method.isConstructor()) {
+            method.bodyClassification = "CONSTRUCTOR";
+        } else if ("POJO".equals(method.getArchetypeBadge())) {
+            method.bodyClassification = "POJO_ACCESSOR";
+        } else {
+            method.bodyClassification = "BUSINESS_CODE";
+        }
+    }
+
+    private boolean matchesMastercraftMarker(String context) {
+        if (context == null || context.isEmpty() || mastercraftMarkers == null || mastercraftMarkers.isBlank()) {
+            return false;
+        }
+        String lower = context.toLowerCase();
+        for (String marker : mastercraftMarkers.split(",")) {
+            String m = marker.trim().toLowerCase();
+            if (!m.isEmpty() && lower.contains(m)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

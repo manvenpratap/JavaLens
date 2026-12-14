@@ -1360,7 +1360,9 @@ public class ReportGenerator {
                     methPw.println(csvRow(new String[]{
                         relPath, pkg, m.className, m.name, m.returnType, m.modifiers,
                         m.parameters, String.valueOf(m.parameterCount), m.throwsList, m.annotations, m.kind,
-                        m.getArchetypeBadge(), m.getArchetypeLabel(), m.getArchetypeCategory(), m.getArchetypeColor(), m.getMergerAction()
+                        m.getArchetypeBadge(), m.getArchetypeLabel(), m.getArchetypeCategory(), m.getArchetypeColor(), m.getMergerAction(),
+                        m.getBodyClassification(), m.getStubFlag(), m.getStubReason(),
+                        m.getMastercraftFlag(), m.getMastercraftReason(), String.valueOf(m.statementCount)
                     }));
                 }
             }

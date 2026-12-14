@@ -29,6 +29,9 @@ public class ParserUtil {
                 Writer.nullWriter(), fm, d -> {}, null, null, units);
 
         Iterable<? extends CompilationUnitTree> trees = task.parse();
+        Trees treeUtils = Trees.instance(task);
+        SourcePositions sourcePos = treeUtils.getSourcePositions();
+        String rawSource = Files.exists(file) ? Files.readString(file) : "";
         fm.close();
 
         String relPath = root == null ? file.getFileName().toString() 
@@ -93,10 +96,12 @@ public class ParserUtil {
                                               .map(Object::toString)
                                               .collect(Collectors.joining(", "));
 
-                        model.addMethod(new MethodModel(
+                        MethodModel mm = new MethodModel(
                             relPath, pkg, className, mname, rtype, mods,
                             params, pCount, throwsList, anns, kind, paramTypes
-                        ));
+                        );
+                        analyzeMethodBody(mt, mm, cu, sourcePos, rawSource);
+                        model.addMethod(mm);
                     }
                 }
             }
@@ -106,6 +111,149 @@ public class ParserUtil {
             return model;
         }
         return new JavaModel(relPath, "");
+    }
+
+    // ── AST Method Body, STUB & Context Analysis ──────────────────────────────
+
+    private static void analyzeMethodBody(MethodTree mt, MethodModel mm, CompilationUnitTree cu,
+                                          SourcePositions sp, String rawSource) {
+        long startPos = sp.getStartPosition(cu, mt);
+        long endPos = sp.getEndPosition(cu, mt);
+        mm.sourceContext = extractMethodContext(rawSource, startPos, endPos);
+
+        BlockTree body = mt.getBody();
+        if (body == null) {
+            mm.bodyClassification = "ABSTRACT_OR_INTERFACE";
+            mm.statementCount = 0;
+            return;
+        }
+
+        List<StatementTree> effective = new ArrayList<>();
+        for (StatementTree st : body.getStatements()) {
+            if (!(st instanceof EmptyStatementTree)) {
+                effective.add(st);
+            }
+        }
+        mm.statementCount = effective.size();
+
+        boolean isCtor = mm.isConstructor();
+        if (effective.isEmpty()) {
+            if (!isCtor) {
+                mm.stub = true;
+                mm.stubReason = "EMPTY_BODY";
+            }
+            return;
+        }
+
+        if (effective.size() == 1) {
+            StatementTree only = effective.get(0);
+            if (only instanceof ThrowTree tt && isStubThrow(tt)) {
+                mm.stub = true;
+                mm.stubReason = "UNSUPPORTED_THROW";
+                return;
+            }
+            if (!isCtor && only instanceof ReturnTree rt && isDefaultStubReturn(rt)) {
+                mm.stub = true;
+                mm.stubReason = "RETURN_DEFAULT";
+                return;
+            }
+        }
+
+        if (!isCtor && areAllLogOrPrintStatements(effective)) {
+            mm.stub = true;
+            mm.stubReason = "LOG_ONLY_STUB";
+            return;
+        }
+
+        if (!isCtor && effective.size() <= 1 && hasTodoOrStubComment(mm.sourceContext)
+                && !(effective.get(0) instanceof IfTree || effective.get(0) instanceof ForLoopTree
+                || effective.get(0) instanceof EnhancedForLoopTree || effective.get(0) instanceof WhileLoopTree
+                || effective.get(0) instanceof SwitchTree || effective.get(0) instanceof TryTree)) {
+            mm.stub = true;
+            mm.stubReason = "TODO_STUB";
+        }
+    }
+
+    private static String extractMethodContext(String rawSource, long startPos, long endPos) {
+        if (rawSource == null || rawSource.isEmpty() || startPos < 0 || startPos >= rawSource.length()) {
+            return "";
+        }
+        int s = (int) startPos;
+        int e = (endPos > s && endPos <= rawSource.length()) ? (int) endPos : Math.min(rawSource.length(), s + 512);
+
+        // Scan preceding lines belonging to this method, stopping at previous member boundary or END_MERGE
+        int lead = s;
+        int lines = 0;
+        while (lead > 0 && lines < 5) {
+            lead--;
+            char ch = rawSource.charAt(lead);
+            if (ch == '}' || ch == ';') {
+                lead++;
+                break;
+            }
+            if (ch == '\n') lines++;
+        }
+        String leading = rawSource.substring(Math.max(0, lead), s);
+        int endMarkerIdx = leading.lastIndexOf("END_MERGE");
+        if (endMarkerIdx >= 0) {
+            int nl = leading.indexOf('\n', endMarkerIdx);
+            leading = nl >= 0 ? leading.substring(nl + 1) : "";
+        }
+        String snippet = leading + rawSource.substring(s, e);
+
+        // Also detect if method sits inside an enclosing START_MERGE / END_MERGE block
+        String prefix = rawSource.substring(0, s);
+        int lastStart = prefix.lastIndexOf("START_MERGE");
+        int lastEnd = prefix.lastIndexOf("END_MERGE");
+        if (lastStart > lastEnd) {
+            snippet = "// START_MERGE\n" + snippet;
+        }
+        return snippet;
+    }
+
+    private static boolean isStubThrow(ThrowTree tt) {
+        String expr = tt.getExpression() != null ? tt.getExpression().toString().toLowerCase() : "";
+        return expr.contains("unsupportedoperationexception")
+                || expr.contains("notimplemented")
+                || expr.contains("not implemented")
+                || expr.contains("unimplemented")
+                || expr.contains("todo")
+                || expr.contains("stub");
+    }
+
+    private static boolean isDefaultStubReturn(ReturnTree rt) {
+        ExpressionTree expr = rt.getExpression();
+        if (expr == null) return true;
+        if (expr instanceof LiteralTree) return true;
+        if (expr instanceof MethodInvocationTree mit && mit.getArguments().isEmpty()) {
+            String sel = mit.getMethodSelect().toString();
+            return sel.equals("Collections.emptyList") || sel.equals("Collections.emptySet")
+                    || sel.equals("Collections.emptyMap") || sel.equals("List.of")
+                    || sel.equals("Set.of") || sel.equals("Map.of")
+                    || sel.equals("Optional.empty");
+        }
+        return false;
+    }
+
+    private static boolean areAllLogOrPrintStatements(List<StatementTree> stmts) {
+        for (StatementTree st : stmts) {
+            if (!(st instanceof ExpressionStatementTree est)) return false;
+            if (!(est.getExpression() instanceof MethodInvocationTree mit)) return false;
+            String sel = mit.getMethodSelect().toString();
+            boolean isLogOrPrint = sel.startsWith("System.out.print") || sel.startsWith("System.err.print")
+                    || sel.startsWith("log.") || sel.startsWith("logger.")
+                    || sel.startsWith("LOG.") || sel.startsWith("LOGGER.");
+            if (!isLogOrPrint) return false;
+        }
+        return !stmts.isEmpty();
+    }
+
+    private static boolean hasTodoOrStubComment(String context) {
+        if (context == null || context.isEmpty()) return false;
+        String lower = context.toLowerCase();
+        return lower.contains("// todo") || lower.contains("todo:") || lower.contains("fixme")
+                || lower.contains("not implemented") || lower.contains("auto-generated method stub")
+                || lower.contains("// stub");
     }
 
     // ── AST extraction helpers ────────────────────────────────────────────────

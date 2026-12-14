@@ -37,6 +37,8 @@ public class Config {
     private String mergerRulesJson = "";
     private boolean pojoIncludeStandardAccessors = true;
     private String pojoCustomPatterns = "get*, set*, is*, has*, with*";
+    private String mastercraftMarkers = "START_MERGE,Mastercraft,Auto-generated,@generated,CodeGen";
+    private boolean detectLogOnlyStubs = true;
 
     /**
      * Resolves the configuration file location following priority:
@@ -389,6 +391,10 @@ public class Config {
                 this.pojoIncludeStandardAccessors = Boolean.parseBoolean(pVal.trim());
             }
             this.pojoCustomPatterns = getProp(props, pojoCustomPatterns, "pojo.customPatterns", "pojoCustomPatterns");
+            this.mastercraftMarkers = getProp(props, mastercraftMarkers, "analysis.mastercraftMarkers", "mastercraft.markers");
+            if (props.containsKey("analysis.detectLogOnlyStubs")) {
+                this.detectLogOnlyStubs = Boolean.parseBoolean(props.getProperty("analysis.detectLogOnlyStubs", "true").trim());
+            }
             syncClassifier();
         }
     }
@@ -399,7 +405,9 @@ public class Config {
             resolveRulesValue(archetypesRulesJson),
             resolveRulesValue(mergerRulesJson),
             pojoIncludeStandardAccessors,
-            pojoCustomPatterns
+            pojoCustomPatterns,
+            mastercraftMarkers,
+            detectLogOnlyStubs
         );
     }
 
@@ -481,6 +489,10 @@ public class Config {
         sb.append("# POJO Classification Rules\n");
         sb.append("pojo.includeStandardAccessors=").append(pojoIncludeStandardAccessors).append("\n");
         sb.append("pojo.customPatterns=").append(pojoCustomPatterns != null ? pojoCustomPatterns : "get*, set*, is*, has*, with*").append("\n\n");
+
+        sb.append("# Mastercraft & STUB Analysis Rules\n");
+        sb.append("analysis.mastercraftMarkers=").append(mastercraftMarkers != null ? mastercraftMarkers : "START_MERGE,Mastercraft,Auto-generated,@generated,CodeGen").append("\n");
+        sb.append("analysis.detectLogOnlyStubs=").append(detectLogOnlyStubs).append("\n\n");
 
         sb.append("# Class & Method Archetype Configuration\n");
         sb.append("archetypes.preset=").append(archetypesPreset != null ? archetypesPreset : "bancs").append("\n");
@@ -686,4 +698,8 @@ public class Config {
     public void setPojoIncludeStandardAccessors(boolean pojoIncludeStandardAccessors) { this.pojoIncludeStandardAccessors = pojoIncludeStandardAccessors; }
     public String getPojoCustomPatterns() { return pojoCustomPatterns; }
     public void setPojoCustomPatterns(String pojoCustomPatterns) { this.pojoCustomPatterns = pojoCustomPatterns != null ? pojoCustomPatterns : ""; }
+    public String getMastercraftMarkers() { return mastercraftMarkers; }
+    public void setMastercraftMarkers(String mastercraftMarkers) { this.mastercraftMarkers = mastercraftMarkers != null ? mastercraftMarkers : ""; }
+    public boolean isDetectLogOnlyStubs() { return detectLogOnlyStubs; }
+    public void setDetectLogOnlyStubs(boolean detectLogOnlyStubs) { this.detectLogOnlyStubs = detectLogOnlyStubs; }
 }

@@ -2,8 +2,11 @@ import com.javalens.Config;
 import com.javalens.archetype.ArchetypeClassifier;
 import com.javalens.model.JavaModel;
 import com.javalens.model.MethodModel;
+import com.javalens.parser.ParserUtil;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ArchetypeConfigCheck {
     private static JavaModel model(String pkg, String cls, String... methods) {
@@ -69,6 +72,58 @@ public class ArchetypeConfigCheck {
             Files.deleteIfExists(tmpConf);
             new Config().load();
         }
-        System.out.println("PASS: All codelens archetypes and .conf rules verified.");
+
+        // 4. Real AST ParserUtil check for Method Archetypes, Mastercraft Generated & STUBs
+        Path tmpDir = Files.createTempDirectory("javalens-ast-check");
+        Path tmpJava = tmpDir.resolve("SampleService.java");
+        try {
+            Files.writeString(tmpJava,
+                "package com.tcs.bancs.am;\n" +
+                "import java.util.*;\n" +
+                "public class SampleService {\n" +
+                "    private double balance;\n" +
+                "    public void emptyStub() {}\n" +
+                "    public String nullReturnStub() { return null; }\n" +
+                "    public List<String> emptyListStub() { return Collections.emptyList(); }\n" +
+                "    public void throwStub() { throw new UnsupportedOperationException(\"TODO\"); }\n" +
+                "    public void logStub() { System.out.println(\"placeholder\"); }\n" +
+                "    public double getBalance() { return this.balance; }\n" +
+                "    public double computeFee(double amt) { double fee = amt * 0.02; return fee; }\n" +
+                "    public String AMETFetchAccount(String id) { return \"ACC-\" + id; }\n" +
+                "    // START_MERGE\n" +
+                "    public int mergedCounter() { int x = 1; return x + 1; }\n" +
+                "    // END_MERGE\n" +
+                "    @javax.annotation.processing.Generated(\"Mastercraft\")\n" +
+                "    public void generatedHook() { int y = 2; System.out.println(y); }\n" +
+                "}\n"
+            );
+            JavaModel parsed = ParserUtil.parseFile(tmpJava, tmpDir);
+            Map<String, MethodModel> byName = parsed.getMethods().stream()
+                .collect(Collectors.toMap(m -> m.name, m -> m));
+
+            assert byName.get("emptyStub").stub && "EMPTY_BODY".equals(byName.get("emptyStub").stubReason);
+            assert byName.get("nullReturnStub").stub && "RETURN_DEFAULT".equals(byName.get("nullReturnStub").stubReason);
+            assert byName.get("emptyListStub").stub && "RETURN_DEFAULT".equals(byName.get("emptyListStub").stubReason);
+            assert byName.get("throwStub").stub && "UNSUPPORTED_THROW".equals(byName.get("throwStub").stubReason);
+            assert byName.get("logStub").stub && "LOG_ONLY_STUB".equals(byName.get("logStub").stubReason);
+
+            assert !byName.get("getBalance").stub && "POJO".equals(byName.get("getBalance").getArchetypeBadge())
+                && "POJO_ACCESSOR".equals(byName.get("getBalance").getBodyClassification());
+            assert !byName.get("computeFee").stub && "BUSINESS_CODE".equals(byName.get("computeFee").getBodyClassification())
+                && !byName.get("computeFee").mastercraftGenerated;
+
+            assert byName.get("AMETFetchAccount").mastercraftGenerated
+                && "FETCH".equals(byName.get("AMETFetchAccount").getArchetypeBadge())
+                && "MASTERCRAFT_ARCHETYPE".equals(byName.get("AMETFetchAccount").mastercraftReason);
+            assert byName.get("mergedCounter").mastercraftGenerated
+                && "MASTERCRAFT_MARKER".equals(byName.get("mergedCounter").mastercraftReason);
+            assert byName.get("generatedHook").mastercraftGenerated
+                && "GENERATOR_ANNOTATION".equals(byName.get("generatedHook").mastercraftReason);
+        } finally {
+            Files.deleteIfExists(tmpJava);
+            Files.deleteIfExists(tmpDir);
+        }
+
+        System.out.println("PASS: All codelens archetypes, Mastercraft, STUBs, and .conf rules verified.");
     }
 }
