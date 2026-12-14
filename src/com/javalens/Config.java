@@ -37,7 +37,9 @@ public class Config {
     private String mergerRulesJson = "";
     private boolean pojoIncludeStandardAccessors = true;
     private String pojoCustomPatterns = "get*, set*, is*, has*, with*";
-    private String mastercraftMarkers = "START_MERGE,Mastercraft,Auto-generated,@generated,CodeGen";
+    private String mastercraftStartMarker = "// START_MERGE";
+    private String mastercraftEndMarker = "// END_MERGE";
+    private String mastercraftMarkers = "Mastercraft,Auto-generated,@generated,CodeGen";
     private boolean detectLogOnlyStubs = true;
 
     /**
@@ -178,6 +180,14 @@ public class Config {
                     case "--config":
                         // already scanned above, skip next arg
                         if (i + 1 < args.length) i++;
+                        break;
+                    case "--mc-start-marker":
+                    case "--mastercraft-start-marker":
+                        if (i + 1 < args.length) config.mastercraftStartMarker = args[++i];
+                        break;
+                    case "--mc-end-marker":
+                    case "--mastercraft-end-marker":
+                        if (i + 1 < args.length) config.mastercraftEndMarker = args[++i];
                         break;
                     case "--archetype-preset":
                     case "--archetypes-preset":
@@ -391,6 +401,8 @@ public class Config {
                 this.pojoIncludeStandardAccessors = Boolean.parseBoolean(pVal.trim());
             }
             this.pojoCustomPatterns = getProp(props, pojoCustomPatterns, "pojo.customPatterns", "pojoCustomPatterns");
+            this.mastercraftStartMarker = getProp(props, mastercraftStartMarker, "mastercraft.start_marker", "mastercraftStartMarker");
+            this.mastercraftEndMarker = getProp(props, mastercraftEndMarker, "mastercraft.end_marker", "mastercraftEndMarker");
             this.mastercraftMarkers = getProp(props, mastercraftMarkers, "analysis.mastercraftMarkers", "mastercraft.markers");
             if (props.containsKey("analysis.detectLogOnlyStubs")) {
                 this.detectLogOnlyStubs = Boolean.parseBoolean(props.getProperty("analysis.detectLogOnlyStubs", "true").trim());
@@ -406,6 +418,8 @@ public class Config {
             resolveRulesValue(mergerRulesJson),
             pojoIncludeStandardAccessors,
             pojoCustomPatterns,
+            mastercraftStartMarker,
+            mastercraftEndMarker,
             mastercraftMarkers,
             detectLogOnlyStubs
         );
@@ -491,7 +505,9 @@ public class Config {
         sb.append("pojo.customPatterns=").append(pojoCustomPatterns != null ? pojoCustomPatterns : "get*, set*, is*, has*, with*").append("\n\n");
 
         sb.append("# Mastercraft & STUB Analysis Rules\n");
-        sb.append("analysis.mastercraftMarkers=").append(mastercraftMarkers != null ? mastercraftMarkers : "START_MERGE,Mastercraft,Auto-generated,@generated,CodeGen").append("\n");
+        sb.append("mastercraft.start_marker=").append(mastercraftStartMarker != null ? mastercraftStartMarker : "// START_MERGE").append("\n");
+        sb.append("mastercraft.end_marker=").append(mastercraftEndMarker != null ? mastercraftEndMarker : "// END_MERGE").append("\n");
+        sb.append("analysis.mastercraftMarkers=").append(mastercraftMarkers != null ? mastercraftMarkers : "Mastercraft,Auto-generated,@generated,CodeGen").append("\n");
         sb.append("analysis.detectLogOnlyStubs=").append(detectLogOnlyStubs).append("\n\n");
 
         sb.append("# Class & Method Archetype Configuration\n");
@@ -698,6 +714,10 @@ public class Config {
     public void setPojoIncludeStandardAccessors(boolean pojoIncludeStandardAccessors) { this.pojoIncludeStandardAccessors = pojoIncludeStandardAccessors; }
     public String getPojoCustomPatterns() { return pojoCustomPatterns; }
     public void setPojoCustomPatterns(String pojoCustomPatterns) { this.pojoCustomPatterns = pojoCustomPatterns != null ? pojoCustomPatterns : ""; }
+    public String getMastercraftStartMarker() { return mastercraftStartMarker; }
+    public void setMastercraftStartMarker(String mastercraftStartMarker) { this.mastercraftStartMarker = mastercraftStartMarker != null ? mastercraftStartMarker : "// START_MERGE"; }
+    public String getMastercraftEndMarker() { return mastercraftEndMarker; }
+    public void setMastercraftEndMarker(String mastercraftEndMarker) { this.mastercraftEndMarker = mastercraftEndMarker != null ? mastercraftEndMarker : "// END_MERGE"; }
     public String getMastercraftMarkers() { return mastercraftMarkers; }
     public void setMastercraftMarkers(String mastercraftMarkers) { this.mastercraftMarkers = mastercraftMarkers != null ? mastercraftMarkers : ""; }
     public boolean isDetectLogOnlyStubs() { return detectLogOnlyStubs; }

@@ -15,7 +15,9 @@ public class ArchetypeClassifier {
     private List<MergerRule> mergerRules = new ArrayList<>();
     private boolean pojoIncludeStandardAccessors = true;
     private String pojoCustomPatterns = "get*, set*, is*, has*, with*";
-    private String mastercraftMarkers = "START_MERGE,Mastercraft,Auto-generated,@generated,CodeGen";
+    private String mastercraftStartMarker = "// START_MERGE";
+    private String mastercraftEndMarker = "// END_MERGE";
+    private String mastercraftMarkers = "Mastercraft,Auto-generated,@generated,CodeGen";
     private boolean detectLogOnlyStubs = true;
 
     public ArchetypeClassifier() {
@@ -51,7 +53,21 @@ public class ArchetypeClassifier {
     public static synchronized void resetInstance(String preset, String rulesJson, String mergerRulesJson,
                                                   boolean pojoIncludeStandardAccessors, String pojoCustomPatterns,
                                                   String mastercraftMarkers, boolean detectLogOnlyStubs) {
+        resetInstance(preset, rulesJson, mergerRulesJson, pojoIncludeStandardAccessors, pojoCustomPatterns,
+                      "// START_MERGE", "// END_MERGE", mastercraftMarkers, detectLogOnlyStubs);
+    }
+
+    public static synchronized void resetInstance(String preset, String rulesJson, String mergerRulesJson,
+                                                  boolean pojoIncludeStandardAccessors, String pojoCustomPatterns,
+                                                  String mastercraftStartMarker, String mastercraftEndMarker,
+                                                  String mastercraftMarkers, boolean detectLogOnlyStubs) {
         ArchetypeClassifier next = new ArchetypeClassifier(preset, rulesJson, mergerRulesJson, pojoIncludeStandardAccessors, pojoCustomPatterns);
+        if (mastercraftStartMarker != null && !mastercraftStartMarker.isBlank()) {
+            next.mastercraftStartMarker = mastercraftStartMarker.trim();
+        }
+        if (mastercraftEndMarker != null && !mastercraftEndMarker.isBlank()) {
+            next.mastercraftEndMarker = mastercraftEndMarker.trim();
+        }
         if (mastercraftMarkers != null && !mastercraftMarkers.isBlank()) {
             next.mastercraftMarkers = mastercraftMarkers;
         }
@@ -104,6 +120,14 @@ public class ArchetypeClassifier {
 
     public String getPojoCustomPatterns() {
         return pojoCustomPatterns;
+    }
+
+    public String getMastercraftStartMarker() {
+        return mastercraftStartMarker;
+    }
+
+    public String getMastercraftEndMarker() {
+        return mastercraftEndMarker;
     }
 
     /**
@@ -441,7 +465,7 @@ public class ArchetypeClassifier {
                 || (MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge) && ("POJO".equals(mBadge) || "LIFECYCLE".equals(mBadge) || "DG-OP".equals(mBadge) || "CRUD".equals(mBadge)))) {
             method.mastercraftGenerated = true;
             method.mastercraftReason = "MASTERCRAFT_ARCHETYPE";
-        } else if (matchesMastercraftMarker(method.sourceContext)) {
+        } else if (method.inMastercraftMarkerBlock || matchesMastercraftMarker(method.sourceContext)) {
             method.mastercraftGenerated = true;
             method.mastercraftReason = "MASTERCRAFT_MARKER";
         } else {

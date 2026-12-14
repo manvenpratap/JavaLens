@@ -29,6 +29,7 @@ public class MethodModel {
     public String mastercraftReason = "NONE";
     public int statementCount = 0;
     public transient String sourceContext = "";
+    public transient boolean inMastercraftMarkerBlock = false;
 
     public MethodModel(String file, String packageName, String className, String name,
                        String returnType, String modifiers, String parameters, int parameterCount,

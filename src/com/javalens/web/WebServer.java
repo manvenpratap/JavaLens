@@ -203,6 +203,12 @@ public class WebServer {
 
                 if (params.containsKey("startMarker")) config.setStartMarker(params.get("startMarker"));
                 if (params.containsKey("endMarker")) config.setEndMarker(params.get("endMarker"));
+                if (params.containsKey("mastercraftStartMarker")) config.setMastercraftStartMarker(params.get("mastercraftStartMarker"));
+                if (params.containsKey("mastercraftEndMarker")) config.setMastercraftEndMarker(params.get("mastercraftEndMarker"));
+                if (params.containsKey("mastercraftMarkers")) config.setMastercraftMarkers(params.get("mastercraftMarkers"));
+                if (params.containsKey("detectLogOnlyStubs")) {
+                    config.setDetectLogOnlyStubs(Boolean.parseBoolean(params.get("detectLogOnlyStubs")));
+                }
                 if (params.containsKey("compareEnabled")) config.setCompareEnabled(Boolean.parseBoolean(params.get("compareEnabled")));
                 if (params.containsKey("mergeEnabled")) config.setMergeEnabled(Boolean.parseBoolean(params.get("mergeEnabled")));
                 if (params.containsKey("pojoIncludeStandardAccessors")) {
@@ -238,7 +244,7 @@ public class WebServer {
 
     private static String configToJson(Config config) {
         return String.format(
-            "{\"configFilePath\":\"%s\",\"mode\":\"%s\",\"sourceFolder\":\"%s\",\"outputDir\":\"%s\",\"threads\":%d,\"serverPort\":%d,\"activeRunFolder\":\"%s\",\"oldPath\":\"%s\",\"newPath\":\"%s\",\"existingPath\":\"%s\",\"generatedPath\":\"%s\",\"startMarker\":\"%s\",\"endMarker\":\"%s\",\"compareEnabled\":%b,\"mergeEnabled\":%b,\"archetypePreset\":\"%s\",\"archetypeRulesPath\":\"%s\",\"mergerRulesPath\":\"%s\",\"pojoIncludeStandardAccessors\":%b,\"pojoCustomPatterns\":\"%s\"}",
+            "{\"configFilePath\":\"%s\",\"mode\":\"%s\",\"sourceFolder\":\"%s\",\"outputDir\":\"%s\",\"threads\":%d,\"serverPort\":%d,\"activeRunFolder\":\"%s\",\"oldPath\":\"%s\",\"newPath\":\"%s\",\"existingPath\":\"%s\",\"generatedPath\":\"%s\",\"startMarker\":\"%s\",\"endMarker\":\"%s\",\"mastercraftStartMarker\":\"%s\",\"mastercraftEndMarker\":\"%s\",\"mastercraftMarkers\":\"%s\",\"detectLogOnlyStubs\":%b,\"compareEnabled\":%b,\"mergeEnabled\":%b,\"archetypePreset\":\"%s\",\"archetypeRulesPath\":\"%s\",\"mergerRulesPath\":\"%s\",\"pojoIncludeStandardAccessors\":%b,\"pojoCustomPatterns\":\"%s\"}",
             escapeJson(config.getConfigFilePath()),
             escapeJson(config.getMode().name().toLowerCase()),
             escapeJson(config.getSourceFolder()),
@@ -252,6 +258,10 @@ public class WebServer {
             escapeJson(config.getGeneratedPath()),
             escapeJson(config.getStartMarker()),
             escapeJson(config.getEndMarker()),
+            escapeJson(config.getMastercraftStartMarker()),
+            escapeJson(config.getMastercraftEndMarker()),
+            escapeJson(config.getMastercraftMarkers()),
+            config.isDetectLogOnlyStubs(),
             config.isCompareEnabled(),
             config.isMergeEnabled(),
             escapeJson(config.getArchetypePreset()),
@@ -398,6 +408,13 @@ public class WebServer {
             if (params.containsKey("threads")) {
                 try { config.setThreads(Integer.parseInt(params.get("threads"))); } catch (Exception ignored) {}
             }
+            if (params.containsKey("mastercraftStartMarker")) config.setMastercraftStartMarker(params.get("mastercraftStartMarker"));
+            if (params.containsKey("mastercraftEndMarker")) config.setMastercraftEndMarker(params.get("mastercraftEndMarker"));
+            if (params.containsKey("mastercraftMarkers")) config.setMastercraftMarkers(params.get("mastercraftMarkers"));
+            if (params.containsKey("detectLogOnlyStubs")) {
+                config.setDetectLogOnlyStubs(Boolean.parseBoolean(params.get("detectLogOnlyStubs")));
+            }
+            config.syncClassifier();
             config.save();
 
             exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");

@@ -119,7 +119,10 @@ public class ParserUtil {
                                           SourcePositions sp, String rawSource) {
         long startPos = sp.getStartPosition(cu, mt);
         long endPos = sp.getEndPosition(cu, mt);
-        mm.sourceContext = extractMethodContext(rawSource, startPos, endPos);
+        com.javalens.archetype.ArchetypeClassifier clf = com.javalens.archetype.ArchetypeClassifier.getInstance();
+        String mcStart = clf.getMastercraftStartMarker();
+        String mcEnd = clf.getMastercraftEndMarker();
+        mm.sourceContext = extractMethodContext(rawSource, startPos, endPos, mcStart, mcEnd, mm);
 
         BlockTree body = mt.getBody();
         if (body == null) {
@@ -174,14 +177,15 @@ public class ParserUtil {
         }
     }
 
-    private static String extractMethodContext(String rawSource, long startPos, long endPos) {
+    private static String extractMethodContext(String rawSource, long startPos, long endPos,
+                                               String mcStart, String mcEnd, MethodModel mm) {
         if (rawSource == null || rawSource.isEmpty() || startPos < 0 || startPos >= rawSource.length()) {
             return "";
         }
         int s = (int) startPos;
         int e = (endPos > s && endPos <= rawSource.length()) ? (int) endPos : Math.min(rawSource.length(), s + 512);
 
-        // Scan preceding lines belonging to this method, stopping at previous member boundary or END_MERGE
+        // Scan preceding lines belonging to this method, stopping at previous member boundary or END marker
         int lead = s;
         int lines = 0;
         while (lead > 0 && lines < 5) {
@@ -194,19 +198,23 @@ public class ParserUtil {
             if (ch == '\n') lines++;
         }
         String leading = rawSource.substring(Math.max(0, lead), s);
-        int endMarkerIdx = leading.lastIndexOf("END_MERGE");
-        if (endMarkerIdx >= 0) {
-            int nl = leading.indexOf('\n', endMarkerIdx);
-            leading = nl >= 0 ? leading.substring(nl + 1) : "";
+        if (mcEnd != null && !mcEnd.isEmpty()) {
+            int endIdx = leading.lastIndexOf(mcEnd);
+            if (endIdx >= 0) {
+                int nl = leading.indexOf('\n', endIdx);
+                leading = nl >= 0 ? leading.substring(nl + 1) : "";
+            }
         }
         String snippet = leading + rawSource.substring(s, e);
 
-        // Also detect if method sits inside an enclosing START_MERGE / END_MERGE block
-        String prefix = rawSource.substring(0, s);
-        int lastStart = prefix.lastIndexOf("START_MERGE");
-        int lastEnd = prefix.lastIndexOf("END_MERGE");
-        if (lastStart > lastEnd) {
-            snippet = "// START_MERGE\n" + snippet;
+        // Detect whether method sits inside an enclosing [mcStart .. mcEnd] block or carries the marker directly
+        if (mcStart != null && !mcStart.isEmpty()) {
+            String prefix = rawSource.substring(0, s);
+            int lastStart = prefix.lastIndexOf(mcStart);
+            int lastEnd = (mcEnd != null && !mcEnd.isEmpty()) ? prefix.lastIndexOf(mcEnd) : -1;
+            if (lastStart > lastEnd || snippet.contains(mcStart) || (mcEnd != null && !mcEnd.isEmpty() && snippet.contains(mcEnd))) {
+                mm.inMastercraftMarkerBlock = true;
+            }
         }
         return snippet;
     }

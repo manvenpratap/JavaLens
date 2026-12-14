@@ -1801,6 +1801,19 @@
                                         </button>
                                     </div>
                                 </div>
+                                <div class="form-grid-3" style="align-items:end;margin-top:8px;">
+                                    <div class="field">
+                                        <label for="analysis-mc-start-marker" class="field-label">Mastercraft Start Marker</label>
+                                        <input id="analysis-mc-start-marker" class="input" type="text" value="// START_MERGE" placeholder="e.g. // START_MERGE" oninput="syncMcMarkersFrom('analysis')">
+                                    </div>
+                                    <div class="field">
+                                        <label for="analysis-mc-end-marker" class="field-label">Mastercraft End Marker</label>
+                                        <input id="analysis-mc-end-marker" class="input" type="text" value="// END_MERGE" placeholder="e.g. // END_MERGE" oninput="syncMcMarkersFrom('analysis')">
+                                    </div>
+                                    <div class="field">
+                                        <span class="field-hint">Methods enclosed in or marked by these tokens are flagged as <strong style="color:var(--sky);">MASTERCRAFT</strong>.</span>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Resizable Split Workbench -->
@@ -2233,6 +2246,30 @@
                                             <input id="settings-server-port" class="input" type="number" min="1024" max="65535" value="8080" onblur="validateRange('settings-server-port',1024,65535,'settings-port-err')" oninput="clearFieldError('settings-server-port','settings-port-err')" aria-describedby="settings-port-err">
                                             <div id="settings-port-err" class="field-error"></div>
                                         </div>
+                                    </div>
+                                </div>
+
+                                <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+                                    <h2 class="card-title">Mastercraft Generated &amp; STUB Detection</h2>
+                                    <div class="form-grid-2">
+                                        <div class="field">
+                                            <label for="settings-mc-start-marker" class="field-label">Mastercraft Start Marker</label>
+                                            <input id="settings-mc-start-marker" class="input" type="text" value="// START_MERGE" oninput="syncMcMarkersFrom('settings')">
+                                        </div>
+                                        <div class="field">
+                                            <label for="settings-mc-end-marker" class="field-label">Mastercraft End Marker</label>
+                                            <input id="settings-mc-end-marker" class="input" type="text" value="// END_MERGE" oninput="syncMcMarkersFrom('settings')">
+                                        </div>
+                                    </div>
+                                    <div class="form-grid-2">
+                                        <div class="field">
+                                            <label for="settings-mc-keywords" class="field-label">Additional Marker Keywords (CSV)</label>
+                                            <input id="settings-mc-keywords" class="input" type="text" value="Mastercraft,Auto-generated,@generated,CodeGen">
+                                        </div>
+                                        <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-hairline);border-radius:var(--radius-sm);cursor:pointer;align-self:end;">
+                                            <input id="settings-detect-log-stubs" type="checkbox" checked>
+                                            <span class="mono" style="font-size:12px;">Flag Print/Log-Only Methods as STUB</span>
+                                        </label>
                                     </div>
                                 </div>
 
@@ -3737,7 +3774,13 @@
             logToTerminal(`[SYS] Scanning AST for ${wsPath}…`, 'info');
             saveDraft();
 
-            runRealApiStream('/api/analyze', `sourceFolder=${encodeURIComponent(wsPath)}`, (line) => {
+            const mcStart = document.getElementById('analysis-mc-start-marker')?.value.trim() || '// START_MERGE';
+            const mcEnd = document.getElementById('analysis-mc-end-marker')?.value.trim() || '// END_MERGE';
+            const mcKw = document.getElementById('settings-mc-keywords')?.value.trim() || 'Mastercraft,Auto-generated,@generated,CodeGen';
+            const logStubs = document.getElementById('settings-detect-log-stubs') ? String(document.getElementById('settings-detect-log-stubs').checked) : 'true';
+            const analyzeBody = `sourceFolder=${encodeURIComponent(wsPath)}&mastercraftStartMarker=${encodeURIComponent(mcStart)}&mastercraftEndMarker=${encodeURIComponent(mcEnd)}&mastercraftMarkers=${encodeURIComponent(mcKw)}&detectLogOnlyStubs=${encodeURIComponent(logStubs)}`;
+
+            runRealApiStream('/api/analyze', analyzeBody, (line) => {
                 logToTerminal(line, line.includes('[ERROR]') ? 'err' : line.includes('completed') ? 'ok' : 'muted');
             }, (ok, errMsg, ms) => {
                 setBusyState(false, 'analysis-cancel-btn', 'analysis-run-btn');
@@ -3893,6 +3936,20 @@
                 document.getElementById('settings-end-marker').value = cfg.endMarker;
                 document.getElementById('merge-end-marker').value = cfg.endMarker;
             }
+            if (cfg.mastercraftStartMarker) {
+                document.getElementById('settings-mc-start-marker').value = cfg.mastercraftStartMarker;
+                document.getElementById('analysis-mc-start-marker').value = cfg.mastercraftStartMarker;
+            }
+            if (cfg.mastercraftEndMarker) {
+                document.getElementById('settings-mc-end-marker').value = cfg.mastercraftEndMarker;
+                document.getElementById('analysis-mc-end-marker').value = cfg.mastercraftEndMarker;
+            }
+            if (cfg.mastercraftMarkers !== undefined) {
+                document.getElementById('settings-mc-keywords').value = cfg.mastercraftMarkers;
+            }
+            if (typeof cfg.detectLogOnlyStubs === 'boolean') {
+                document.getElementById('settings-detect-log-stubs').checked = cfg.detectLogOnlyStubs;
+            }
             const oldP = cfg.existingPath || cfg.oldPath;
             if (oldP) {
                 ['settings-old-path', 'report-old-path', 'compare-base-input', 'merge-dest'].forEach(id => {
@@ -3934,6 +3991,10 @@
                 serverPort: document.getElementById('settings-server-port').value,
                 startMarker: document.getElementById('settings-start-marker').value,
                 endMarker: document.getElementById('settings-end-marker').value,
+                mastercraftStartMarker: document.getElementById('settings-mc-start-marker').value.trim() || '// START_MERGE',
+                mastercraftEndMarker: document.getElementById('settings-mc-end-marker').value.trim() || '// END_MERGE',
+                mastercraftMarkers: document.getElementById('settings-mc-keywords').value.trim(),
+                detectLogOnlyStubs: String(document.getElementById('settings-detect-log-stubs').checked),
                 compareEnabled: String(document.getElementById('settings-compare-enabled').checked),
                 mergeEnabled: String(document.getElementById('settings-merge-enabled').checked),
                 pojoIncludeStandardAccessors: String(document.getElementById('settings-pojo-accessors').checked),
@@ -4148,8 +4209,23 @@
         }
 
         /* ── Local Draft Persistence (Vital State #8) ────────────────────────── */
+        function syncMcMarkersFrom(src) {
+            const sA = document.getElementById('analysis-mc-start-marker');
+            const eA = document.getElementById('analysis-mc-end-marker');
+            const sS = document.getElementById('settings-mc-start-marker');
+            const eS = document.getElementById('settings-mc-end-marker');
+            if (src === 'analysis') {
+                if (sS && sA) sS.value = sA.value;
+                if (eS && eA) eS.value = eA.value;
+            } else {
+                if (sA && sS) sA.value = sS.value;
+                if (eA && eS) eA.value = eS.value;
+            }
+            saveDraft();
+        }
+
         function saveDraft() {
-            const ids = ['analysis-source-input', 'compare-base-input', 'compare-feature-input', 'merge-dest', 'merge-src', 'merge-output', 'report-old-path', 'report-new-path'];
+            const ids = ['analysis-source-input', 'analysis-mc-start-marker', 'analysis-mc-end-marker', 'compare-base-input', 'compare-feature-input', 'merge-dest', 'merge-src', 'merge-output', 'report-old-path', 'report-new-path'];
             const draft = {};
             ids.forEach(id => { const el = document.getElementById(id); if (el) draft[id] = el.value; });
             localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));

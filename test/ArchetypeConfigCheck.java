@@ -119,6 +119,37 @@ public class ArchetypeConfigCheck {
                 && "MASTERCRAFT_MARKER".equals(byName.get("mergedCounter").mastercraftReason);
             assert byName.get("generatedHook").mastercraftGenerated
                 && "GENERATOR_ANNOTATION".equals(byName.get("generatedHook").mastercraftReason);
+
+            // 5. Custom Mastercraft Start & End Markers via Config (.conf)
+            Path customMcConf = Files.createTempFile("javalens-mc-marker", ".conf");
+            Path customJava = tmpDir.resolve("CustomMcMarkers.java");
+            try {
+                Files.writeString(customMcConf,
+                    "mastercraft.start_marker=// MC_BEGIN\n" +
+                    "mastercraft.end_marker=// MC_END\n"
+                );
+                Files.writeString(customJava,
+                    "package com.example;\n" +
+                    "public class CustomMcMarkers {\n" +
+                    "    // MC_BEGIN\n" +
+                    "    public int insideCustomBlock() { int v = 5; return v + 1; }\n" +
+                    "    // MC_END\n" +
+                    "    public int outsideCustomBlock() { int v = 7; return v + 2; }\n" +
+                    "}\n"
+                );
+                Config mcCfg = new Config();
+                mcCfg.loadProperties(customMcConf.toString());
+                JavaModel customParsed = ParserUtil.parseFile(customJava, tmpDir);
+                Map<String, MethodModel> customByName = customParsed.getMethods().stream()
+                    .collect(Collectors.toMap(m -> m.name, m -> m));
+                assert customByName.get("insideCustomBlock").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(customByName.get("insideCustomBlock").mastercraftReason);
+                assert !customByName.get("outsideCustomBlock").mastercraftGenerated;
+            } finally {
+                Files.deleteIfExists(customMcConf);
+                Files.deleteIfExists(customJava);
+                new Config().load();
+            }
         } finally {
             Files.deleteIfExists(tmpJava);
             Files.deleteIfExists(tmpDir);
