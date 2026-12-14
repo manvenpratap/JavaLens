@@ -513,7 +513,7 @@ public class Config {
         sb.append("# Class & Method Archetype Configuration\n");
         sb.append("archetypes.preset=").append(archetypesPreset != null ? archetypesPreset : "bancs").append("\n");
         String rulesToSave = archetypesRulesJson;
-        if (rulesToSave == null || rulesToSave.trim().isEmpty() || rulesToSave.trim().equals("[]")) {
+        if (rulesToSave == null || rulesToSave.trim().isEmpty()) {
             List<com.javalens.archetype.ArchetypeRule> curRules = com.javalens.archetype.ArchetypePreset.getRulesForPreset(archetypesPreset);
             StringBuilder rb = new StringBuilder("[");
             for (int k = 0; k < curRules.size(); k++) {
@@ -523,11 +523,11 @@ public class Config {
             rb.append("]");
             rulesToSave = rb.toString();
         }
-        sb.append("archetypes.rulesJson=").append(rulesToSave).append("\n\n");
+        sb.append("archetypes.rulesJson=").append(escapePropertyValue(rulesToSave)).append("\n\n");
 
         sb.append("# Archetype Merger Policy Rules\n");
         String mergerToSave = mergerRulesJson;
-        if (mergerToSave == null || mergerToSave.trim().isEmpty() || mergerToSave.trim().equals("[]")) {
+        if (mergerToSave == null || mergerToSave.trim().isEmpty()) {
             List<com.javalens.archetype.MergerRule> curMRules = com.javalens.archetype.ArchetypePreset.getMergerRulesForPreset(archetypesPreset);
             StringBuilder mb = new StringBuilder("[");
             for (int k = 0; k < curMRules.size(); k++) {
@@ -537,7 +537,7 @@ public class Config {
             mb.append("]");
             mergerToSave = mb.toString();
         }
-        sb.append("merger.rulesJson=").append(mergerToSave).append("\n");
+        sb.append("merger.rulesJson=").append(escapePropertyValue(mergerToSave)).append("\n");
 
         try {
             Files.writeString(file.toPath(), sb.toString());
@@ -545,12 +545,17 @@ public class Config {
             System.err.println("Warning: Failed to save config to " + path + ": " + e.getMessage());
         }
 
-        // Also update legacy analyzer.properties if it exists alongside javalens.conf to maintain backward compatibility
-        if (!path.equals(LEGACY_PROPERTIES_FILE) && Files.exists(Paths.get(LEGACY_PROPERTIES_FILE))) {
+        // Also update legacy analyzer.properties when saving default javalens.conf to maintain backward compatibility
+        if (path.equals(DEFAULT_CONF_FILE) && Files.exists(Paths.get(LEGACY_PROPERTIES_FILE))) {
             try {
                 Files.writeString(Paths.get(LEGACY_PROPERTIES_FILE), sb.toString());
             } catch (IOException ignored) {}
         }
+    }
+
+    private static String escapePropertyValue(String v) {
+        if (v == null) return "";
+        return v.replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
     }
 
     public static void updateActiveRunFolder(String path) {

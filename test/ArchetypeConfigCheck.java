@@ -150,6 +150,37 @@ public class ArchetypeConfigCheck {
                 Files.deleteIfExists(customJava);
                 new Config().load();
             }
+
+            // 6. Disabling built-in rule-bancs-mo & saving/loading custom REGEX rule with backslashes
+            Path customRuleConf = Files.createTempFile("javalens-rules-roundtrip", ".conf");
+            try {
+                String customRules = "["
+                    + "{\"id\":\"rule-bancs-mo\",\"target\":\"CLASS\",\"matchType\":\"GLOB\",\"pattern\":\"MO_*\",\"label\":\"Message Object\",\"badge\":\"MSG-OBJECT\",\"category\":\"MESSAGE_DTO\",\"color\":\"#14b8a6\",\"icon\":\"fileText\",\"description\":\"MO\",\"enabled\":false},"
+                    + "{\"id\":\"rule-custom-rx\",\"target\":\"CLASS\",\"matchType\":\"REGEX\",\"pattern\":\"^Order\\\\d+$\",\"label\":\"Order Entity\",\"badge\":\"ORD-RX\",\"category\":\"DOMAIN\",\"color\":\"#ec4899\",\"icon\":\"code\",\"description\":\"Regex test\",\"enabled\":true}"
+                    + "]";
+                Config saveCfg = new Config();
+                saveCfg.setArchetypePreset("bancs");
+                saveCfg.setArchetypesRulesJson(customRules);
+                saveCfg.saveProperties(customRuleConf.toString());
+
+                Config reloadCfg = new Config();
+                reloadCfg.loadProperties(customRuleConf.toString());
+
+                JavaModel moDisabled = new JavaModel("MO_Account.java", "com.example");
+                moDisabled.setClassName("com.example.MO_Account");
+                moDisabled.setSimpleClassName("MO_Account");
+                ArchetypeClassifier.getInstance().classifyClass(moDisabled);
+                assert "CLASS".equals(moDisabled.getArchetypeBadge()) : "Disabled rule-bancs-mo should fall back to CLASS, got " + moDisabled.getArchetypeBadge();
+
+                JavaModel orderRx = new JavaModel("Order42.java", "com.example");
+                orderRx.setClassName("com.example.Order42");
+                orderRx.setSimpleClassName("Order42");
+                ArchetypeClassifier.getInstance().classifyClass(orderRx);
+                assert "ORD-RX".equals(orderRx.getArchetypeBadge()) : "Regex rule should classify Order42 as ORD-RX, got " + orderRx.getArchetypeBadge();
+            } finally {
+                Files.deleteIfExists(customRuleConf);
+                new Config().load();
+            }
         } finally {
             Files.deleteIfExists(tmpJava);
             Files.deleteIfExists(tmpDir);

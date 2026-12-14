@@ -86,17 +86,25 @@ public class ArchetypeClassifier {
         this.pojoCustomPatterns = pojoCustomPatterns != null ? pojoCustomPatterns : "get*, set*, is*, has*, with*";
         
         List<ArchetypeRule> defaultRules = ArchetypePreset.getRulesForPreset(currentPreset);
-        if (customRulesJson != null && !customRulesJson.trim().isEmpty() && !customRulesJson.trim().equals("[]")) {
-            List<ArchetypeRule> parsed = parseRulesJson(customRulesJson);
-            this.rules = parsed.isEmpty() ? defaultRules : parsed;
+        if (customRulesJson != null && !customRulesJson.trim().isEmpty()) {
+            if (customRulesJson.trim().equals("[]")) {
+                this.rules = new ArrayList<>();
+            } else {
+                List<ArchetypeRule> parsed = parseRulesJson(customRulesJson);
+                this.rules = parsed.isEmpty() ? defaultRules : parsed;
+            }
         } else {
             this.rules = defaultRules;
         }
 
         List<MergerRule> defaultMergerRules = ArchetypePreset.getMergerRulesForPreset(currentPreset);
-        if (customMergerRulesJson != null && !customMergerRulesJson.trim().isEmpty() && !customMergerRulesJson.trim().equals("[]")) {
-            List<MergerRule> parsedMerger = parseMergerRulesJson(customMergerRulesJson);
-            this.mergerRules = parsedMerger.isEmpty() ? defaultMergerRules : parsedMerger;
+        if (customMergerRulesJson != null && !customMergerRulesJson.trim().isEmpty()) {
+            if (customMergerRulesJson.trim().equals("[]")) {
+                this.mergerRules = new ArrayList<>();
+            } else {
+                List<MergerRule> parsedMerger = parseMergerRulesJson(customMergerRulesJson);
+                this.mergerRules = parsedMerger.isEmpty() ? defaultMergerRules : parsedMerger;
+            }
         } else {
             this.mergerRules = defaultMergerRules;
         }
@@ -241,14 +249,14 @@ public class ArchetypeClassifier {
         String pkg = model.getPackageName();
         String fullFqn = (pkg != null && !pkg.isBlank()) ? pkg + "." + className : className;
 
-        // 1. Check Message Object
-        if (isMessageObjectName(className)) {
-            ArchetypeRule moRule = findRuleByIdOrBadge("rule-bancs-mo", "MSG-OBJECT", ArchetypeRule.Target.CLASS);
-            if (moRule != null) {
+        // 1. Check Message Object (honors user edits, disable toggle, or deletion)
+        ArchetypeRule moRule = findRuleByIdOrBadge("rule-bancs-mo", "MSG-OBJECT", ArchetypeRule.Target.CLASS);
+        if (moRule != null) {
+            boolean matchesMo = matchesRule(className, moRule, fullFqn, pkg)
+                    || ((moRule.matchType == ArchetypeRule.MatchType.STRUCTURAL || "MO_*".equals(moRule.pattern))
+                        && isMessageObjectName(className));
+            if (matchesMo) {
                 model.setArchetype(moRule.badge, moRule.label, moRule.category, moRule.color);
-                return;
-            } else {
-                model.setArchetype("MSG-OBJECT", "Message Object", "MESSAGE_DTO", "#14b8a6");
                 return;
             }
         }
@@ -258,9 +266,6 @@ public class ArchetypeClassifier {
             ArchetypeRule pcRule = findRuleByIdOrBadge("rule-bancs-pc", "PERSISTENT", ArchetypeRule.Target.CLASS);
             if (pcRule != null) {
                 model.setArchetype(pcRule.badge, pcRule.label, pcRule.category, pcRule.color);
-                return;
-            } else {
-                model.setArchetype("PERSISTENT", "Persistent Class", "PERSISTENCE", "#6366f1");
                 return;
             }
         }
@@ -296,7 +301,11 @@ public class ArchetypeClassifier {
             }
             ArchetypeRule parentDg = findRuleByIdOrBadge("rule-bancs-dg", "DATA-GETTER", ArchetypeRule.Target.CLASS);
             if (parentDg != null) {
-                model.setArchetype(defBadge, parentDg.label, parentDg.category, defColor);
+                if (isRuleExplicitlyDisabled(targetId)) {
+                    model.setArchetype(parentDg.badge, parentDg.label, parentDg.category, parentDg.color);
+                } else {
+                    model.setArchetype(defBadge, parentDg.label, parentDg.category, defColor);
+                }
                 return;
             }
         }
@@ -305,8 +314,7 @@ public class ArchetypeClassifier {
         for (ArchetypeRule rule : rules) {
             if (!rule.enabled) continue;
             if (rule.target != ArchetypeRule.Target.CLASS && rule.target != ArchetypeRule.Target.ANY) continue;
-            if (rule.id.equals("rule-bancs-mo") || rule.id.equals("rule-bancs-pc")
-                    || rule.id.equals("rule-bancs-dg") || rule.id.startsWith("rule-bancs-dg-")) continue;
+            if (rule.matchType == ArchetypeRule.MatchType.STRUCTURAL) continue;
 
             if (matchesRule(className, rule, fullFqn, pkg)) {
                 model.setArchetype(rule.badge, rule.label, rule.category, rule.color);
@@ -617,6 +625,15 @@ public class ArchetypeClassifier {
             }
         }
         return null;
+    }
+
+    private boolean isRuleExplicitlyDisabled(String id) {
+        for (ArchetypeRule r : rules) {
+            if (r.id.equals(id) && !r.enabled) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

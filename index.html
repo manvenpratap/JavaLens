@@ -2301,13 +2301,16 @@
                                     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
                                         <div>
                                             <h2 class="card-title">Architecture Archetypes &amp; Merger Policies</h2>
-                                            <div style="font-size:12px;color:var(--text-muted);">Switch classification rule presets dynamically.</div>
+                                            <div style="font-size:12px;color:var(--text-muted);">Create, edit, enable/disable, or delete every class &amp; method archetype rule and merger policy live.</div>
                                         </div>
-                                        <div class="segmented" id="preset-group" role="tablist" aria-label="Archetype Presets">
-                                            <div id="preset-pill" class="segmented-pill" aria-hidden="true"></div>
-                                            <button type="button" class="segmented-btn" id="preset-btn-bancs" role="tab" aria-selected="true" onclick="selectArchetypePreset('bancs')">BaNCS</button>
-                                            <button type="button" class="segmented-btn" id="preset-btn-spring" role="tab" aria-selected="false" onclick="selectArchetypePreset('spring')">Spring MVC</button>
-                                            <button type="button" class="segmented-btn" id="preset-btn-ddd" role="tab" aria-selected="false" onclick="selectArchetypePreset('ddd')">DDD</button>
+                                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                                            <div class="segmented" id="preset-group" role="tablist" aria-label="Archetype Presets">
+                                                <div id="preset-pill" class="segmented-pill" aria-hidden="true"></div>
+                                                <button type="button" class="segmented-btn" id="preset-btn-bancs" role="tab" aria-selected="true" onclick="selectArchetypePreset('bancs')">BaNCS</button>
+                                                <button type="button" class="segmented-btn" id="preset-btn-spring" role="tab" aria-selected="false" onclick="selectArchetypePreset('spring')">Spring MVC</button>
+                                                <button type="button" class="segmented-btn" id="preset-btn-ddd" role="tab" aria-selected="false" onclick="selectArchetypePreset('ddd')">DDD</button>
+                                            </div>
+                                            <button type="button" class="btn btn-sm" id="btn-reset-archetypes" onclick="resetArchetypePresetToDefaults()" title="Restore default rules for the active preset">Reset Preset</button>
                                         </div>
                                         <input type="hidden" id="settings-archetype-preset" value="bancs">
                                     </div>
@@ -2325,42 +2328,160 @@
                                         </div>
                                     </div>
 
-                                    <details style="border:1px solid var(--border-hairline);border-radius:var(--radius-md);padding:10px 12px;background:var(--bg-panel);">
-                                        <summary class="mono" style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-primary);">Advanced: Custom Rules JSON / File Path (.conf)</summary>
-                                        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
-                                            <div class="field">
-                                                <label for="settings-archetype-rules-json" class="field-label">archetypes.rulesJson (JSON array or .json file path)</label>
-                                                <textarea id="settings-archetype-rules-json" class="input" style="height:82px;padding:8px 10px;resize:vertical;" placeholder="Leave empty to use preset defaults or paste JSON array"></textarea>
+                                    <div>
+                                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                                            <div>
+                                                <span class="field-label">Classification Rules (Class, Method, Any)</span>
+                                                <span id="archetype-rules-count" class="mono" style="font-size:11px;color:var(--text-muted);margin-left:8px;">0 rules active</span>
                                             </div>
-                                            <div class="field">
-                                                <label for="settings-merger-rules-json" class="field-label">merger.rulesJson (JSON array or .json file path)</label>
-                                                <textarea id="settings-merger-rules-json" class="input" style="height:72px;padding:8px 10px;resize:vertical;" placeholder="Leave empty to use preset merger defaults"></textarea>
+                                            <div style="display:flex;align-items:center;gap:8px;">
+                                                <select id="archetype-target-filter" class="select" style="width:auto;min-width:110px;height:30px;font-size:12px;" onchange="renderArchetypesUI(mergedStore.archetypes)">
+                                                    <option value="ALL">All Targets</option>
+                                                    <option value="METHOD">METHOD</option>
+                                                    <option value="CLASS">CLASS</option>
+                                                    <option value="ANY">ANY</option>
+                                                </select>
+                                                <button type="button" class="btn btn-sm btn-primary" id="btn-add-archetype-rule" onclick="openArchetypeRuleEditor(-1)">+ Add Rule</button>
                                             </div>
                                         </div>
-                                    </details>
+
+                                        <div id="archetype-rule-editor" style="display:none;margin-bottom:10px;padding:12px;border:1px solid var(--accent-border, var(--border-hairline));border-radius:var(--radius-md);background:var(--bg-panel);">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                                <strong id="archetype-rule-editor-title" style="font-size:12px;">Add Archetype Rule</strong>
+                                                <span class="mono" style="font-size:11px;color:var(--text-muted);">Supports {MODULE}, * wildcards, and REGEX</span>
+                                            </div>
+                                            <input type="hidden" id="ar-edit-index" value="-1">
+                                            <div class="form-grid-3" style="gap:10px;margin-bottom:10px;">
+                                                <div class="field">
+                                                    <label for="ar-edit-badge" class="field-label">Badge *</label>
+                                                    <input id="ar-edit-badge" class="input" type="text" placeholder="e.g. FETCH or SERVICE">
+                                                </div>
+                                                <div class="field">
+                                                    <label for="ar-edit-label" class="field-label">Display Label *</label>
+                                                    <input id="ar-edit-label" class="input" type="text" placeholder="e.g. Service Component">
+                                                </div>
+                                                <div class="field">
+                                                    <label for="ar-edit-category" class="field-label">Category</label>
+                                                    <input id="ar-edit-category" class="input" type="text" placeholder="e.g. BUSINESS_LOGIC">
+                                                </div>
+                                            </div>
+                                            <div class="form-grid-3" style="gap:10px;margin-bottom:10px;">
+                                                <div class="field">
+                                                    <label for="ar-edit-target" class="field-label">Target</label>
+                                                    <select id="ar-edit-target" class="select">
+                                                        <option value="METHOD">METHOD</option>
+                                                        <option value="CLASS">CLASS</option>
+                                                        <option value="ANY">ANY</option>
+                                                    </select>
+                                                </div>
+                                                <div class="field">
+                                                    <label for="ar-edit-match-type" class="field-label">Match Type</label>
+                                                    <select id="ar-edit-match-type" class="select">
+                                                        <option value="PREFIX">PREFIX</option>
+                                                        <option value="SUFFIX">SUFFIX</option>
+                                                        <option value="CONTAINS">CONTAINS</option>
+                                                        <option value="EXACT">EXACT</option>
+                                                        <option value="GLOB">GLOB (*)</option>
+                                                        <option value="REGEX">REGEX</option>
+                                                        <option value="STRUCTURAL">STRUCTURAL</option>
+                                                    </select>
+                                                </div>
+                                                <div class="field">
+                                                    <label for="ar-edit-pattern" class="field-label">Pattern *</label>
+                                                    <input id="ar-edit-pattern" class="input mono" type="text" placeholder="e.g. {MODULE}ET or *Service">
+                                                </div>
+                                            </div>
+                                            <div class="form-grid-2" style="gap:10px;margin-bottom:10px;">
+                                                <div class="field">
+                                                    <label for="ar-edit-desc" class="field-label">Description</label>
+                                                    <input id="ar-edit-desc" class="input" type="text" placeholder="Short description of this archetype">
+                                                </div>
+                                                <div style="display:flex;align-items:flex-end;gap:12px;">
+                                                    <div class="field" style="flex:0 0 auto;">
+                                                        <label for="ar-edit-color" class="field-label">Badge Color</label>
+                                                        <div style="display:flex;align-items:center;gap:6px;">
+                                                            <input id="ar-edit-color" type="color" value="#10b981" style="width:36px;height:32px;border:1px solid var(--border-hairline);border-radius:var(--radius-sm);background:transparent;cursor:pointer;padding:2px;" oninput="document.getElementById('ar-edit-color-hex').textContent=this.value">
+                                                            <span id="ar-edit-color-hex" class="mono" style="font-size:11px;color:var(--text-muted);">#10b981</span>
+                                                        </div>
+                                                    </div>
+                                                    <label style="display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--border-hairline);border-radius:var(--radius-sm);cursor:pointer;">
+                                                        <input id="ar-edit-enabled" type="checkbox" checked>
+                                                        <span class="mono" style="font-size:12px;">Enabled</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                                                <button type="button" class="btn btn-sm" onclick="closeArchetypeRuleEditor()">Cancel</button>
+                                                <button type="button" class="btn btn-sm btn-primary" id="btn-save-archetype-rule" onclick="saveArchetypeRuleFromEditor()">Save Rule</button>
+                                            </div>
+                                        </div>
+
+                                        <div class="table-wrap" style="max-height:300px;border:1px solid var(--border-hairline);border-radius:var(--radius-md);">
+                                            <table class="data-table mobile-cards">
+                                                <thead><tr><th>On</th><th>Badge</th><th>Target</th><th>Match / Pattern</th><th>Label</th><th>Category</th><th>Actions</th></tr></thead>
+                                                <tbody id="archetype-rules-body"></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
 
                                     <div>
-                                        <div class="field-label" style="margin-bottom:8px;">Active Merger Policy Rules</div>
-                                        <div class="table-wrap" style="border:1px solid var(--border-hairline);border-radius:var(--radius-md);">
+                                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                                            <span class="field-label">Active Merger Policy Rules</span>
+                                            <button type="button" class="btn btn-sm" id="btn-add-merger-rule" onclick="openMergerRuleEditor(-1)">+ Add Policy</button>
+                                        </div>
+
+                                        <div id="merger-rule-editor" style="display:none;margin-bottom:10px;padding:12px;border:1px solid var(--accent-border, var(--border-hairline));border-radius:var(--radius-md);background:var(--bg-panel);">
+                                            <input type="hidden" id="mr-edit-index" value="-1">
+                                            <div class="form-grid-3" style="gap:10px;margin-bottom:10px;">
+                                                <div class="field">
+                                                    <label for="mr-edit-archetype" class="field-label">Archetype Badge / Category / *</label>
+                                                    <input id="mr-edit-archetype" class="input" type="text" placeholder="e.g. FETCH, MUTATE, POJO, or *">
+                                                </div>
+                                                <div class="field">
+                                                    <label for="mr-edit-action" class="field-label">Merger Action</label>
+                                                    <select id="mr-edit-action" class="select">
+                                                        <option value="MARKER_MERGE">MARKER_MERGE</option>
+                                                        <option value="PRESERVE_EXISTING">PRESERVE_EXISTING</option>
+                                                        <option value="CLEAN_OVERWRITE">CLEAN_OVERWRITE</option>
+                                                        <option value="ADD_IF_MISSING">ADD_IF_MISSING</option>
+                                                        <option value="SKIP">SKIP</option>
+                                                    </select>
+                                                </div>
+                                                <div class="field">
+                                                    <label for="mr-edit-desc" class="field-label">Description</label>
+                                                    <input id="mr-edit-desc" class="input" type="text" placeholder="Policy rationale">
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                                                <button type="button" class="btn btn-sm" onclick="closeMergerRuleEditor()">Cancel</button>
+                                                <button type="button" class="btn btn-sm btn-primary" id="btn-save-merger-rule" onclick="saveMergerRuleFromEditor()">Save Policy</button>
+                                            </div>
+                                        </div>
+
+                                        <div class="table-wrap" style="max-height:240px;border:1px solid var(--border-hairline);border-radius:var(--radius-md);">
                                             <table class="data-table mobile-cards">
-                                                <thead><tr><th>Archetype</th><th>Merger Action</th><th>Description</th></tr></thead>
+                                                <thead><tr><th>On</th><th>Archetype</th><th>Merger Action</th><th>Description</th><th>Actions</th></tr></thead>
                                                 <tbody id="archetype-merger-rules-body"></tbody>
                                             </table>
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                                            <span class="field-label">Classification Rules</span>
-                                            <span id="archetype-rules-count" class="mono" style="font-size:11px;color:var(--text-muted);">0 rules active</span>
+                                    <details style="border:1px solid var(--border-hairline);border-radius:var(--radius-md);padding:10px 12px;background:var(--bg-panel);">
+                                        <summary class="mono" style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-primary);">Advanced: Raw Rules JSON / File Path (.conf)</summary>
+                                        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+                                            <div class="field">
+                                                <label for="settings-archetype-rules-json" class="field-label">archetypes.rulesJson (JSON array or .json file path)</label>
+                                                <textarea id="settings-archetype-rules-json" class="input mono" style="height:82px;padding:8px 10px;resize:vertical;" placeholder="Leave empty to use preset defaults or paste JSON array"></textarea>
+                                            </div>
+                                            <div class="field">
+                                                <label for="settings-merger-rules-json" class="field-label">merger.rulesJson (JSON array or .json file path)</label>
+                                                <textarea id="settings-merger-rules-json" class="input mono" style="height:72px;padding:8px 10px;resize:vertical;" placeholder="Leave empty to use preset merger defaults"></textarea>
+                                            </div>
+                                            <div style="display:flex;justify-content:flex-end;">
+                                                <button type="button" class="btn btn-sm" onclick="applyRawArchetypeJson()">Apply Raw JSON</button>
+                                            </div>
                                         </div>
-                                        <div class="table-wrap" style="max-height:240px;border:1px solid var(--border-hairline);border-radius:var(--radius-md);">
-                                            <table class="data-table mobile-cards">
-                                                <thead><tr><th>Badge</th><th>Target</th><th>Pattern</th><th>Label</th><th>Category</th></tr></thead>
-                                                <tbody id="archetype-rules-body"></tbody>
-                                            </table>
-                                        </div>
-                                    </div>
+                                    </details>
                                 </div>
 
                                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
@@ -3903,6 +4024,7 @@
                 if (!res.ok) return;
                 const cfg = await res.json();
                 applyConfigToUI(cfg);
+                await loadArchetypesInfo();
             } catch (_) {}
         }
 
@@ -4078,6 +4200,45 @@
             document.getElementById('sidebar-preset-label').textContent = `Preset: ${preset.toUpperCase()}`;
         }
 
+        const MERGER_ACTIONS = ['MARKER_MERGE', 'PRESERVE_EXISTING', 'CLEAN_OVERWRITE', 'ADD_IF_MISSING', 'SKIP'];
+
+        function syncArchetypeJsonFields(data) {
+            const rField = document.getElementById('settings-archetype-rules-json');
+            const mField = document.getElementById('settings-merger-rules-json');
+            if (rField && data && Array.isArray(data.rules)) rField.value = JSON.stringify(data.rules);
+            if (mField && data && Array.isArray(data.mergerRules)) mField.value = JSON.stringify(data.mergerRules);
+        }
+
+        async function persistArchetypesToServer(rulesArr, mergerArr, successMsg) {
+            const preset = document.getElementById('settings-archetype-preset')?.value || mergedStore.archetypes?.preset || 'bancs';
+            const pojoStd = document.getElementById('settings-pojo-accessors')?.checked ?? true;
+            const pojoPat = document.getElementById('settings-pojo-patterns')?.value.trim() || 'get*, set*, is*, has*, with*';
+            const params = new URLSearchParams({
+                preset: preset,
+                rulesJson: JSON.stringify(rulesArr ?? (mergedStore.archetypes?.rules || [])),
+                mergerRulesJson: JSON.stringify(mergerArr ?? (mergedStore.archetypes?.mergerRules || [])),
+                pojoIncludeStandardAccessors: String(pojoStd),
+                pojoCustomPatterns: pojoPat
+            });
+            try {
+                const res = await fetch('/api/archetypes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                });
+                if (!res.ok) throw new Error(await res.text() || 'Failed to save archetype rules');
+                const data = await res.json();
+                mergedStore.archetypes = data;
+                renderArchetypesUI(data);
+                if (successMsg) {
+                    showToast(successMsg, 'success');
+                    logToTerminal(`[ARCHETYPES] ${successMsg}`, 'ok');
+                }
+            } catch (e) {
+                showToast(e.message || 'Failed to update archetypes', 'error');
+            }
+        }
+
         function selectArchetypePreset(preset) {
             updatePresetUIOnly(preset);
             fetch('/api/archetypes', {
@@ -4086,24 +4247,142 @@
                 body: `preset=${encodeURIComponent(preset)}`
             }).then(r => r.json()).then(data => {
                 mergedStore.archetypes = data;
-                if (document.getElementById('settings-archetype-rules-json') && data.rules) {
-                    document.getElementById('settings-archetype-rules-json').value = JSON.stringify(data.rules);
-                }
-                if (document.getElementById('settings-merger-rules-json') && data.mergerRules) {
-                    document.getElementById('settings-merger-rules-json').value = JSON.stringify(data.mergerRules);
-                }
+                closeArchetypeRuleEditor();
+                closeMergerRuleEditor();
                 renderArchetypesUI(data);
                 showToast(`Preset switched to ${preset.toUpperCase()}`, 'info');
             }).catch(() => {});
+        }
+
+        function resetArchetypePresetToDefaults() {
+            const preset = document.getElementById('settings-archetype-preset')?.value || 'bancs';
+            selectArchetypePreset(preset);
+        }
+
+        function applyRawArchetypeJson() {
+            const rawR = document.getElementById('settings-archetype-rules-json')?.value.trim() || '';
+            const rawM = document.getElementById('settings-merger-rules-json')?.value.trim() || '';
+            let parsedR = mergedStore.archetypes?.rules || [];
+            let parsedM = mergedStore.archetypes?.mergerRules || [];
+            try {
+                if (rawR.startsWith('[')) parsedR = JSON.parse(rawR);
+                if (rawM.startsWith('[')) parsedM = JSON.parse(rawM);
+            } catch (e) {
+                return showToast(`Invalid JSON: ${e.message}`, 'error');
+            }
+            persistArchetypesToServer(parsedR, parsedM, 'Applied custom archetype JSON');
+        }
+
+        function openArchetypeRuleEditor(index) {
+            const editor = document.getElementById('archetype-rule-editor');
+            const rules = mergedStore.archetypes?.rules || [];
+            const isEdit = index >= 0 && index < rules.length;
+            const rule = isEdit ? rules[index] : {
+                target: 'METHOD', matchType: 'PREFIX', pattern: '', label: '', badge: '',
+                category: 'GENERAL', color: '#10b981', description: '', enabled: true
+            };
+            document.getElementById('ar-edit-index').value = String(isEdit ? index : -1);
+            document.getElementById('archetype-rule-editor-title').textContent = isEdit
+                ? `Edit Archetype Rule: ${rule.badge}`
+                : 'Add Archetype Rule';
+            document.getElementById('ar-edit-badge').value = rule.badge || '';
+            document.getElementById('ar-edit-label').value = rule.label || '';
+            document.getElementById('ar-edit-category').value = rule.category || 'GENERAL';
+            document.getElementById('ar-edit-target').value = rule.target || 'METHOD';
+            document.getElementById('ar-edit-match-type').value = rule.matchType || 'PREFIX';
+            document.getElementById('ar-edit-pattern').value = rule.pattern || '';
+            document.getElementById('ar-edit-desc').value = rule.description || '';
+            const hex = safeHexColor(rule.color || '#10b981');
+            document.getElementById('ar-edit-color').value = hex;
+            document.getElementById('ar-edit-color-hex').textContent = hex;
+            document.getElementById('ar-edit-enabled').checked = rule.enabled !== false;
+            editor.style.display = 'block';
+            document.getElementById('ar-edit-badge').focus();
+        }
+
+        function closeArchetypeRuleEditor() {
+            const editor = document.getElementById('archetype-rule-editor');
+            if (editor) editor.style.display = 'none';
+        }
+
+        function saveArchetypeRuleFromEditor() {
+            const idx = parseInt(document.getElementById('ar-edit-index').value, 10);
+            const badge = document.getElementById('ar-edit-badge').value.trim().toUpperCase();
+            const label = document.getElementById('ar-edit-label').value.trim();
+            const pattern = document.getElementById('ar-edit-pattern').value.trim();
+            if (!badge || !label || !pattern) {
+                return showToast('Badge, Label, and Pattern are required', 'warning');
+            }
+            const rules = [...(mergedStore.archetypes?.rules || [])];
+            const existing = idx >= 0 && idx < rules.length ? rules[idx] : null;
+            const slug = badge.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'custom';
+            const nextRule = {
+                id: existing?.id || `rule-custom-${slug}-${Date.now()}`,
+                target: document.getElementById('ar-edit-target').value,
+                matchType: document.getElementById('ar-edit-match-type').value,
+                pattern: pattern,
+                label: label,
+                badge: badge,
+                category: document.getElementById('ar-edit-category').value.trim() || 'GENERAL',
+                color: safeHexColor(document.getElementById('ar-edit-color').value),
+                icon: existing?.icon || 'code',
+                description: document.getElementById('ar-edit-desc').value.trim(),
+                enabled: document.getElementById('ar-edit-enabled').checked
+            };
+            if (existing) rules[idx] = nextRule;
+            else rules.unshift(nextRule);
+            closeArchetypeRuleEditor();
+            persistArchetypesToServer(rules, null, existing ? `Updated rule ${badge}` : `Added rule ${badge}`);
+        }
+
+        function openMergerRuleEditor(index) {
+            const editor = document.getElementById('merger-rule-editor');
+            const mRules = mergedStore.archetypes?.mergerRules || [];
+            const isEdit = index >= 0 && index < mRules.length;
+            const mr = isEdit ? mRules[index] : { archetype: '', action: 'MARKER_MERGE', description: '' };
+            document.getElementById('mr-edit-index').value = String(isEdit ? index : -1);
+            document.getElementById('mr-edit-archetype').value = mr.archetype || '';
+            document.getElementById('mr-edit-action').value = mr.action || 'MARKER_MERGE';
+            document.getElementById('mr-edit-desc').value = mr.description || '';
+            editor.style.display = 'block';
+            document.getElementById('mr-edit-archetype').focus();
+        }
+
+        function closeMergerRuleEditor() {
+            const editor = document.getElementById('merger-rule-editor');
+            if (editor) editor.style.display = 'none';
+        }
+
+        function saveMergerRuleFromEditor() {
+            const idx = parseInt(document.getElementById('mr-edit-index').value, 10);
+            const archetype = document.getElementById('mr-edit-archetype').value.trim();
+            if (!archetype) return showToast('Archetype badge or pattern (*) is required', 'warning');
+            const mRules = [...(mergedStore.archetypes?.mergerRules || [])];
+            const existing = idx >= 0 && idx < mRules.length ? mRules[idx] : null;
+            const slug = archetype.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'custom';
+            const nextMr = {
+                id: existing?.id || `mrule-custom-${slug}-${Date.now()}`,
+                archetype: archetype,
+                action: document.getElementById('mr-edit-action').value,
+                description: document.getElementById('mr-edit-desc').value.trim(),
+                enabled: existing ? existing.enabled !== false : true
+            };
+            if (existing) mRules[idx] = nextMr;
+            else mRules.unshift(nextMr);
+            closeMergerRuleEditor();
+            persistArchetypesToServer(null, mRules, existing ? `Updated policy for ${archetype}` : `Added merger policy for ${archetype}`);
         }
 
         function renderArchetypesUI(data) {
             if (!data) return;
             const preset = data.preset || 'bancs';
             updatePresetUIOnly(preset);
-            const rulesLen = (data.rules || []).length;
-            document.getElementById('metric-rules-unit').textContent = `${rulesLen} rules`;
-            document.getElementById('archetype-rules-count').textContent = `${rulesLen} rules active`;
+            syncArchetypeJsonFields(data);
+
+            const allRules = data.rules || [];
+            const activeCount = allRules.filter(r => r.enabled !== false).length;
+            document.getElementById('metric-rules-unit').textContent = `${activeCount} rules`;
+            document.getElementById('archetype-rules-count').textContent = `${activeCount} / ${allRules.length} rules active`;
 
             const descs = {
                 bancs: 'TCS BaNCS Core — classifies {MODULE}ET (Fetch), {MODULE}BT (Mutate), {MODULE}TO, {MODULE}TC, {MODULE}PS/PB/PA, Data Getters (DATA-GETTER, DG-SIMPLE, DG-PAGING, DG-CURSOR, DG-PAGE-CURS, DG-OP), CRUD (Get/Create/Modify/SModify/MModify), Persistent Classes, and MO_* objects.',
@@ -4113,22 +4392,145 @@
             document.getElementById('archetype-preset-banner').textContent = descs[preset] || descs.bancs;
 
             const mBody = document.getElementById('archetype-merger-rules-body');
-            if (mBody && data.mergerRules) {
+            if (mBody && Array.isArray(data.mergerRules)) {
                 mBody.textContent = '';
-                data.mergerRules.forEach(mr => {
+                data.mergerRules.forEach((mr, idx) => {
                     const tr = document.createElement('tr');
-                    tr.innerHTML = `<td data-label="Archetype"><strong>${escapeHTML(mr.archetype)}</strong></td><td data-label="Action"><span class="badge badge-emerald">${escapeHTML(mr.action)}</span></td><td data-label="Description">${escapeHTML(mr.description || '')}</td>`;
+                    const isOn = mr.enabled !== false;
+                    if (!isOn) tr.style.opacity = '0.55';
+
+                    const tdOn = document.createElement('td');
+                    tdOn.setAttribute('data-label', 'On');
+                    const chk = document.createElement('input');
+                    chk.type = 'checkbox';
+                    chk.checked = isOn;
+                    chk.setAttribute('aria-label', `Enable merger policy for ${mr.archetype}`);
+                    chk.title = 'Enable or disable merger policy';
+                    chk.addEventListener('change', () => {
+                        const next = data.mergerRules.map((item, i) => i === idx ? { ...item, enabled: chk.checked } : item);
+                        persistArchetypesToServer(null, next, `${chk.checked ? 'Enabled' : 'Disabled'} policy ${mr.archetype}`);
+                    });
+                    tdOn.appendChild(chk);
+
+                    const tdArch = document.createElement('td');
+                    tdArch.setAttribute('data-label', 'Archetype');
+                    tdArch.innerHTML = `<strong>${escapeHTML(mr.archetype)}</strong>`;
+
+                    const tdAct = document.createElement('td');
+                    tdAct.setAttribute('data-label', 'Merger Action');
+                    const sel = document.createElement('select');
+                    sel.className = 'select';
+                    sel.setAttribute('aria-label', `Merger action for ${mr.archetype}`);
+                    sel.style.cssText = 'height:28px;font-size:11px;min-width:148px;';
+                    MERGER_ACTIONS.forEach(act => {
+                        const opt = document.createElement('option');
+                        opt.value = act;
+                        opt.textContent = act;
+                        if (mr.action === act) opt.selected = true;
+                        sel.appendChild(opt);
+                    });
+                    sel.addEventListener('change', () => {
+                        const next = data.mergerRules.map((item, i) => i === idx ? { ...item, action: sel.value } : item);
+                        persistArchetypesToServer(null, next, `Policy ${mr.archetype} → ${sel.value}`);
+                    });
+                    tdAct.appendChild(sel);
+
+                    const tdDesc = document.createElement('td');
+                    tdDesc.setAttribute('data-label', 'Description');
+                    tdDesc.textContent = mr.description || '';
+
+                    const tdActions = document.createElement('td');
+                    tdActions.setAttribute('data-label', 'Actions');
+                    tdActions.style.whiteSpace = 'nowrap';
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'btn btn-sm';
+                    editBtn.textContent = 'Edit';
+                    editBtn.style.marginRight = '4px';
+                    editBtn.addEventListener('click', () => openMergerRuleEditor(idx));
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn btn-sm';
+                    delBtn.textContent = 'Delete';
+                    delBtn.style.color = '#ef4444';
+                    delBtn.addEventListener('click', () => {
+                        const next = data.mergerRules.filter((_, i) => i !== idx);
+                        persistArchetypesToServer(null, next, `Deleted merger policy ${mr.archetype}`);
+                    });
+                    tdActions.append(editBtn, delBtn);
+
+                    tr.append(tdOn, tdArch, tdAct, tdDesc, tdActions);
                     mBody.appendChild(tr);
                 });
             }
 
             const rBody = document.getElementById('archetype-rules-body');
-            if (rBody && data.rules) {
+            if (rBody && Array.isArray(data.rules)) {
+                const targetFilter = document.getElementById('archetype-target-filter')?.value || 'ALL';
                 rBody.textContent = '';
-                data.rules.forEach(r => {
+                data.rules.forEach((r, idx) => {
+                    const ruleTarget = r.target || r.scope || 'METHOD';
+                    if (targetFilter !== 'ALL' && ruleTarget !== targetFilter) return;
+
                     const col = safeHexColor(r.color);
+                    const isOn = r.enabled !== false;
                     const tr = document.createElement('tr');
-                    tr.innerHTML = `<td data-label="Badge"><span class="badge" style="color:${col};border-color:${col}55;background:${col}18;">${escapeHTML(r.badge)}</span></td><td data-label="Target">${escapeHTML(r.target || r.scope || 'METHOD')}</td><td data-label="Pattern">${escapeHTML(r.pattern)}</td><td data-label="Label">${escapeHTML(r.label)}</td><td data-label="Category">${escapeHTML(r.category || '')}</td>`;
+                    if (!isOn) tr.style.opacity = '0.55';
+
+                    const tdOn = document.createElement('td');
+                    tdOn.setAttribute('data-label', 'On');
+                    const chk = document.createElement('input');
+                    chk.type = 'checkbox';
+                    chk.checked = isOn;
+                    chk.setAttribute('aria-label', `Enable archetype rule ${r.badge}`);
+                    chk.title = 'Enable or disable rule';
+                    chk.addEventListener('change', () => {
+                        const next = data.rules.map((item, i) => i === idx ? { ...item, enabled: chk.checked } : item);
+                        persistArchetypesToServer(next, null, `${chk.checked ? 'Enabled' : 'Disabled'} rule ${r.badge}`);
+                    });
+                    tdOn.appendChild(chk);
+
+                    const tdBadge = document.createElement('td');
+                    tdBadge.setAttribute('data-label', 'Badge');
+                    tdBadge.innerHTML = `<span class="badge" style="color:${col};border-color:${col}55;background:${col}18;">${escapeHTML(r.badge)}</span>`;
+
+                    const tdTarget = document.createElement('td');
+                    tdTarget.setAttribute('data-label', 'Target');
+                    tdTarget.textContent = ruleTarget;
+
+                    const tdPattern = document.createElement('td');
+                    tdPattern.setAttribute('data-label', 'Match / Pattern');
+                    tdPattern.innerHTML = `<span class="mono" style="font-size:10px;color:var(--text-muted);margin-right:6px;">${escapeHTML(r.matchType || 'PREFIX')}</span><code class="mono" style="font-size:11px;">${escapeHTML(r.pattern)}</code>`;
+
+                    const tdLabel = document.createElement('td');
+                    tdLabel.setAttribute('data-label', 'Label');
+                    tdLabel.textContent = r.label || '';
+
+                    const tdCat = document.createElement('td');
+                    tdCat.setAttribute('data-label', 'Category');
+                    tdCat.textContent = r.category || '';
+
+                    const tdActions = document.createElement('td');
+                    tdActions.setAttribute('data-label', 'Actions');
+                    tdActions.style.whiteSpace = 'nowrap';
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'btn btn-sm';
+                    editBtn.textContent = 'Edit';
+                    editBtn.style.marginRight = '4px';
+                    editBtn.addEventListener('click', () => openArchetypeRuleEditor(idx));
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn btn-sm';
+                    delBtn.textContent = 'Delete';
+                    delBtn.style.color = '#ef4444';
+                    delBtn.addEventListener('click', () => {
+                        const next = data.rules.filter((_, i) => i !== idx);
+                        persistArchetypesToServer(next, null, `Deleted rule ${r.badge}`);
+                    });
+                    tdActions.append(editBtn, delBtn);
+
+                    tr.append(tdOn, tdBadge, tdTarget, tdPattern, tdLabel, tdCat, tdActions);
                     rBody.appendChild(tr);
                 });
             }
