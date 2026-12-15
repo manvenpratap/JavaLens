@@ -14,6 +14,8 @@
                 var m = s || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
                 var r = document.documentElement;
                 r.dataset.mode = m; r.classList.remove('dark','light'); r.classList.add(m);
+                var mc = document.querySelector('meta[name="color-scheme"]');
+                if (mc) mc.content = s || 'dark light';
             } catch(_) {}
         })();
     </script>
@@ -2738,6 +2740,8 @@
             root.dataset.mode = theme;
             root.classList.remove('dark', 'light');
             root.classList.add(theme);
+            const metaScheme = document.querySelector('meta[name="color-scheme"]');
+            if (metaScheme) metaScheme.content = theme;
             localStorage.setItem('javalens_theme', theme);
             const sun = document.getElementById('theme-icon-sun');
             const moon = document.getElementById('theme-icon-moon');
@@ -3201,12 +3205,7 @@
                 return;
             }
 
-            const dirs = {};
-            keys.forEach(k => {
-                const pkg = data[k].pkg || 'default';
-                if (!dirs[pkg]) dirs[pkg] = [];
-                dirs[pkg].push(k);
-            });
+            const dirs = Object.groupBy(keys, k => data[k].pkg || 'default');
 
             Object.keys(dirs).sort().forEach(dir => {
                 const pkgDiv = document.createElement('div');
@@ -3665,7 +3664,7 @@
             const emptyHtml = `<div class="empty-state"><p>No AST delta data available yet.</p><button type="button" class="btn btn-sm" onclick="quickRunSampleCompare()">Compare samples/v1 → v2</button></div>`;
             document.getElementById('compare-left-code-pane').innerHTML = emptyHtml;
             document.getElementById('compare-right-code-pane').innerHTML = emptyHtml;
-            document.getElementById('compare-delta-grid').innerHTML = '';
+            document.getElementById('compare-delta-grid').replaceChildren();
         }
 
         function toggleSelectorDropdown() {
