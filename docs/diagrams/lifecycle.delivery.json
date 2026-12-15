@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "4b799c3e-ae3a-4815-8f77-fcaed4966b41",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/Volumes/Study/Projects/javalens/docs/diagrams/lifecycle.json",
+  "output": "/Volumes/Study/Projects/javalens/docs/diagrams/lifecycle.html",
+  "specification": {
+    "sha256": "4d1b350cd3db361bed0bf71aee9dac45502bd4d1b8d1e83b1644714772c893bf",
+    "bytes": 2479
+  },
+  "artifact": {
+    "sha256": "ba7b8560f0fd60297abad0113b5870fbe0ab856a5a477f59cd4fb71bfe9d102f",
+    "bytes": 939867
+  }
+}

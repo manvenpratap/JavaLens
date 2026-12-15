@@ -1,8 +1,8 @@
 # JavaLens — Architecture & System Design
 
-> **Executive Overview**: High-performance, zero-external-dependency static analysis and codebase synthesis engine for Java 17+ repositories. Powered directly by the standard OpenJDK Compiler Tree API (`com.sun.source.tree`), JavaLens provides microsecond AST parsing, semantic diffing, marker-guided safe merging, and an interactive cyber-dark Web GUI.
+> **Executive Overview**: High-performance, zero-external-dependency static analysis, archetype classification, semantic diffing, and marker-guided merge engine for Java 17+ repositories. Powered directly by the standard OpenJDK Compiler Tree API (`com.sun.source.tree`), JavaLens provides an interactive **Foundry Obsidian / Drafting Vellum** Web UI and a 256-color **Foundry Terminal CLI**.
 
-All system architectures, synthesis workflows, comparison sequences, data pipelines, and engine lifecycles are embedded below as native Mermaid diagrams with full architectural explanations.
+All system architectures, synthesis workflows, comparison sequences, data pipelines, and engine lifecycles are embedded below as native Mermaid diagrams.
 
 ---
 
@@ -10,36 +10,40 @@ All system architectures, synthesis workflows, comparison sequences, data pipeli
 
 ```mermaid
 flowchart TD
-    User["👤 Developer / CI Pipeline\n(CLI / Web GUI :8080)"]
-    
-    subgraph JVMBoundary["☕ Java 17+ JVM (Zero Third-Party Libraries)"]
-        Runtime["⚡ JavaLens Runtime\n(CLI & Embedded HTTP Server)"]
-        
-        subgraph ASTCore["🛡️ Pure JDK AST Analysis Core"]
-            Tree["🔍 Compiler Tree API\n(com.sun.source.tree)"]
-            Diff["⚖️ Semantic Diff Engine\n(AST Delta Comparator)"]
-            Merge["🔀 Marker Merge Engine\n(Safe Block Transfer)"]
+    User["Developer / CI Pipeline\n(Foundry CLI & Web GUI :8080)"]
+
+    subgraph JVMBoundary["Java 17+ JVM (Zero Third-Party Libraries)"]
+        Runtime["JavaLens Runtime\n(CliTheme Wizard & Embedded HttpServer)"]
+        Cfg["Config Manager\n(javalens.conf & Presets)"]
+
+        subgraph ASTCore["Pure JDK AST & Archetype Core"]
+            Tree["Compiler Tree API\n(com.sun.source.tree)"]
+            Arch["Archetype Classifier\n(Rules, Mastercraft & STUBs)"]
+            Diff["Semantic Diff Engine\n(AST Delta Comparator)"]
+            Merge["Marker Merge Engine\n(Policy-Guided Splicing)"]
         end
-        
-        Web["🌐 Precision Web GUI\n(Single-file index.html)"]
-        CSV[("📊 Activity Reports\n(Consolidated CSV Matrix)")]
+
+        Web["Foundry Web UI\n(Single-file index.html)"]
+        Reports["Multi-Format Reports\n(CSV, XLSX, JSON, HTML, ZIP)"]
     end
 
     User -->|"CLI / HTTP"| Runtime
-    Runtime --> Tree
-    Runtime -->|"compare"| Diff
-    Runtime --> Merge
-    Diff -->|"AST telemetry"| Web
-    Diff --> CSV
+    Runtime -->|"load .conf"| Cfg
+    Runtime -->|"parse AST"| Tree
+    Tree -->|"classify"| Arch
+    Arch -->|"compare"| Diff
+    Arch -->|"apply policies"| Merge
+    Merge -->|"emit CSV/XLSX"| Reports
+    Runtime -->|"AST telemetry"| Web
 ```
 
 ### Architectural Breakdown & Component Responsibilities
-* **Zero External Dependencies**: JavaLens relies exclusively on standard OpenJDK modules (`java.compiler`, `jdk.compiler`, `jdk.httpserver`). It contains 0 third-party JAR dependencies, eliminating supply-chain vulnerabilities, licensing overhead, and classpath collisions.
-* **Java Compiler Tree API Core (`com.sun.source.tree`)**: Directly utilizes the Java compiler's native parser and scanner to build fully resolved Abstract Syntax Trees (CompilationUnitTree, ClassTree, MethodTree, VariableTree).
-* **Semantic Diff Engine**: Compares AST trees at the symbol signature level rather than raw text line diffs. Accurately detects added, modified, overloaded, and removed methods even when code formatting, whitespace, or comments have shifted.
-* **Marker Merge Engine**: Implements marker-guided code synthesis (`/* START_MERGE */ ... /* END_MERGE */`), allowing developers to transplant new or updated methods between codebase branches safely.
-* **Embedded HTTP Server & Web GUI**: Standard `com.sun.net.httpserver.HttpServer` serving the single-file cyber-dark engineering GUI with REST telemetry endpoints (`/api/stats`, `/api/diff`, `/api/classes`).
-* **Consolidated Activity Matrix**: Produces structured CSV reports auditing every class, field, method signature, cyclomatic complexity, and delta categorization.
+* **Zero External Dependencies**: Built strictly with standard OpenJDK modules (`java.compiler`, `jdk.compiler`, `jdk.httpserver`, `java.desktop`). No Maven/Gradle runtime dependencies or third-party JARs.
+* **Java Compiler Tree API Core (`com.sun.source.tree`)**: Parses Java source files directly into AST trees (`CompilationUnitTree`, `ClassTree`, `MethodTree`, `VariableTree`) to extract exact signatures, annotations, exceptions, modifiers, and statement structures.
+* **Archetype, Mastercraft & STUB Classifier (`com.javalens.archetype`)**: Supports BaNCS, Spring, and DDD presets alongside user-defined JSON rules (`PREFIX`, `REGEX`, `GLOB`, `STRUCTURAL`, `ANNOTATION`, `ANY`). Automatically flags Mastercraft generated blocks (`// START_MERGE` .. `// END_MERGE` or marker tokens) and empty/log-only STUB methods.
+* **Semantic Diff & Policy-Guided Merge Engine**: Compares v1/v2 member signatures cleanly and applies per-archetype merger actions (`MARKER_MERGE`, `PRESERVE_EXISTING`, `CLEAN_OVERWRITE`, `ADD_IF_MISSING`, `SKIP`) alongside primary-key and mandatory-field change tracking.
+* **Foundry Web GUI & Embedded HTTP Server**: `WebServer` serves the single-file Obsidian/Vellum SPA (`index.html`), live streaming endpoints (`/api/analyze`, `/api/compare`, `/api/merge`, `/api/generate-report`), live archetype/merger JSON rule persistence (`/api/archetypes`), and on-demand exports (`/api/report-download`).
+* **Foundry Terminal CLI (`CliTheme`, `InteractiveCli`)**: Provides a `NO_COLOR`-aware 256-color terminal experience with rounded Unicode summary cards, colorized CSV previews, shared progress bars, and grouped `--help` / config menus.
 
 ---
 
@@ -47,20 +51,20 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    A["1. Source Input\n(Baseline vs Feature)"] --> B["2. Compiler AST\n(com.sun.source.tree)"]
-    B --> C["3. Member Extractor\n(Fields, methods, types)"]
+    A["1. Source & .conf\n(v1/v2 & Rules)"] --> B["2. Compiler AST\n(com.sun.source.tree)"]
+    B --> C["3. Archetype & Stubs\n(Mastercraft, DG & POJO)"]
     C --> D["4. Delta Classifier\n(Added, Modified, Removed)"]
-    D --> E["5. Marker Merger\n(START_MERGE blocks)"]
-    E --> F["6. Consolidated CSV\n(Full activity audit)"]
+    D --> E["5. Policy Merger\n(Marker Splice & Preserve)"]
+    E --> F["6. Unified Reports\n(CSV + On-Demand Exports)"]
 ```
 
 ### Operational Workflow Stages
-1. **Source Discovery**: Recursively traverses baseline and target repository directories to collect `.java` source files.
-2. **Compiler AST Parsing**: Compiles source strings into `CompilationUnitTree` instances using `JavacTask.parse()`.
-3. **Symbolic Member Extraction**: Traverses AST nodes to catalogue types, interfaces, constructors, method signatures, return types, modifiers, and field declarations.
-4. **Delta Classification**: Compares baseline member signatures against target signatures, categorizing each entity as ADDED, MODIFIED, UNCHANGED, or REMOVED.
-5. **Marker-Guided Code Merging**: Synthesizes clean code blocks into destination source files, guarding insertions with non-destructive markers.
-6. **Activity Matrix Generation**: Exports audit logs summarizing line churn, signature diffs, and structural changes.
+1. **Configuration & Discovery**: Resolves CLI flags and `javalens.conf` directives, compiling archetype and merger policies (`Config.syncClassifier()`).
+2. **Compiler AST Parsing**: Recursively parses baseline (`v1`) and generated (`v2`) `.java` files via worker thread pools.
+3. **Archetype, Mastercraft & STUB Classification**: Tags each class/method (including BaNCS 4 Data Getter structural subtypes `DG-SIMPLE`, `DG-PAGING`, `DG-CURSOR`, `DG-PAGE-CURS`, POJO accessors, Mastercraft markers, and stub methods).
+4. **Semantic Delta Classification**: Categorizes member evolution into `ADDED`, `MODIFIED`, `UNCHANGED`, or `REMOVED`.
+5. **Policy-Guided Merge & Audit**: Splices marked code blocks cleanly while preserving untouched baseline code and tracking byte/line deltas, PK changes, and mandatory field audits.
+6. **Unified Reporting**: Outputs `javalens_report.csv`, `merge_results.csv`, `javalens_summary.txt`, and `java_report_data.js`; secondary formats (`xlsx`, `json`, `html`, `md`, `xml`, `zip`) build lazily on demand.
 
 ---
 
@@ -71,24 +75,24 @@ sequenceDiagram
     autonumber
     actor Dev as Developer
     participant Core as JavaLens Core
-    participant Tree as Compiler Tree (JDK)
-    participant Diff as Comparator
+    participant Tree as AST + Archetypes
+    participant Diff as Comparator & Merge
     participant Report as Report Engine
 
-    Dev->>Core: javalens.jar -m compare dirA dirB
-    Core->>Tree: Parse compilation units
-    Tree-->>Core: Extracted AST member signatures
-    Core->>Diff: Classify Added, Modified, Removed
-    Diff-->>Core: Classified delta map
-    Core->>Report: Generate activity_report.csv
-    Report-->>Dev: Unified Report & Console Table
+    Dev->>Core: javalens.jar -m report -e v1 -g v2
+    Core->>Tree: Parse AST & classify archetypes/stubs
+    Tree-->>Core: Classified class & method signatures
+    Core->>Diff: Diff signatures & merge marked blocks
+    Diff-->>Core: Delta map & merge_results telemetry
+    Core->>Report: Write javalens_report.csv & summary
+    Report-->>Dev: Colorized CLI Cards / Web Audit Table
 ```
 
 ### Execution Sequence Details
-* **Step 1**: Developer invokes JavaLens CLI with comparison mode (`-m compare`) specifying two repository roots.
-* **Steps 2–3**: Core feeds source files to `com.sun.source.util.JavacTask`, receiving parsed AST trees and extracting member signatures.
-* **Steps 4–5**: The comparator compares AST trees bidirectionally, building a structured delta map of signatures and line numbers.
-* **Steps 6–7**: The report engine formats the results, outputting both formatted ANSI console tables and the comprehensive `activity_report.csv`.
+* **Step 1**: Developer launches batch CLI (`-m report` / `-m compare`), Interactive Wizard (`-i`), or Web Workbench (`-m server`).
+* **Steps 2–3**: `ParserUtil` parses compilation units while `ArchetypeClassifier` annotates class/method badges, Mastercraft flags, stub flags, and resolved merger policies.
+* **Steps 4–5**: `CompareEngine` and `MergeEngine` compute semantic deltas and apply marker/policy rules while auditing byte size, line count, PKs, and mandatory fields.
+* **Steps 6–7**: `ReportGenerator` writes lightweight CSVs and plain summary tables, while `CliTheme` or `WebServer` renders interactive telemetry in terminal cards or sortable browser tables.
 
 ---
 
@@ -96,34 +100,34 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    subgraph S1["1. Sources"]
-        Java["📄 Java Source Files\n(.java codebases)"]
+    subgraph S1["1. Sources & Rules"]
+        Java["Java & .conf Inputs\n(.java trees & rules)"]
     end
-    subgraph S2["2. AST Tree"]
-        Tree["🔍 Compiler Tree AST\n(com.sun.source.tree)"]
+    subgraph S2["2. AST & Archetypes"]
+        Tree["AST + Archetype Core\n(signatures, MC & stubs)"]
     end
-    subgraph S3["3. Deltas"]
-        Diff["⚖️ Delta Comparator\n(Semantic diff)"]
+    subgraph S3["3. Comparator"]
+        Diff["Delta Comparator\n(semantic diff engine)"]
     end
-    subgraph S4["4. Merge"]
-        Merge["🔀 Marker Merger\n(Block splicing)"]
+    subgraph S4["4. Merger"]
+        Merge["Policy Marker Merger\n(safe block splicing)"]
     end
-    subgraph S5["5. Reports"]
-        CSV[("📊 Activity CSV Matrix")]
-        GUI["🌐 Web GUI Console"]
+    subgraph S5["5. Outputs"]
+        CSV["CSV & Export Bundles\n(CSV, XLSX, HTML, ZIP)"]
+        GUI["Foundry Web & CLI\n(index.html & CliTheme)"]
     end
 
-    Java -->|"parse AST"| Tree
-    Tree -->|"signatures"| Diff
-    Diff -->|"changes"| Merge
+    Java -->|"parse & classify"| Tree
+    Tree -->|"classified AST"| Diff
+    Diff -->|"changes & policies"| Merge
     Merge -->|"activity report"| CSV
     Merge -->|"telemetry"| GUI
 ```
 
 ### Data Pipeline Mechanics & Invariants
-* **AST Streaming**: Files are parsed sequentially or via parallel streams without retaining unnecessary syntax tokens, keeping JVM heap overhead < 64MB even on 10,000+ class repositories.
-* **Signature Normalization**: Parameter types are fully qualified where possible to distinguish between overloaded method signatures.
-* **Non-destructive Splicing**: Merging preserves original source formatting, comments, and imports outside of designated merge blocks.
+* **Bounded-Heap Streaming**: Compilation units are parsed and serialized via background CSV writer queues without retaining full AST token graphs across repositories.
+* **Single Source of Truth Rules**: Archetype and merger rules flow identically across `.conf` persistence, headless CLI flags, Java unit assertions, and `/api/archetypes` Web UI edits.
+* **Non-Destructive Marker Splicing**: Source formatting and custom business logic outside marked spans remain untouched, governed by per-archetype merger policies.
 
 ---
 
@@ -131,20 +135,20 @@ flowchart LR
 
 ```mermaid
 stateDiagram-v2
-    [*] --> JVM_Initialize: Load JDK Tree API
-    JVM_Initialize --> Mode_Selection: Parse Arguments
-    Mode_Selection --> Compiler_AST_Walk: Execute Pipeline
-    Compiler_AST_Walk --> Delta_Classification: AST Signatures Extracted
-    Delta_Classification --> Report_Merge_Done: Consolidate Activity
-    Report_Merge_Done --> Web_GUI_Server: -m server Launched
-    Report_Merge_Done --> Clean_Exit: CLI Execution Complete
-    Clean_Exit --> [*]
+    [*] --> Boot: Load javalens.conf
+    Boot --> Dispatch: syncClassifier
+    Dispatch --> Parse_AST: run
+    Dispatch --> Web_Server: server (:8080)
+    Dispatch --> Foundry_CLI: wizard (-i)
+    Foundry_CLI --> Parse_AST: exec
+    Parse_AST --> Diff_Merge: AST
+    Diff_Merge --> Complete: emit CSV
+    Complete --> [*]
 ```
 
 ### State Transitions & Operational Modes
-* **`JVM_Initialize`**: Verifies Java 17+ runtime and checks availability of `jdk.compiler` module.
-* **`Mode_Selection`**: Dispatches execution based on CLI flags: `-m scan` (single repo audit), `-m compare` (semantic diff), `-m merge` (marker merger), or `-m server` (launch Web GUI).
-* **`Compiler_AST_Walk`**: Executes parsing passes across target `.java` compilation units.
-* **`Delta_Classification`**: Classifies structural diffs and computes codebase metrics.
-* **`Report_Merge_Done`**: Writes persistent reports and completes merging.
-* **`Web_GUI_Server`**: If server mode is requested, binds `http://localhost:8080` to serve the interactive web GUI.
+* **`Boot`**: Resolves configuration precedence (`-c`, `JAVALENS_CONF`, `./javalens.conf`, `./analyzer.properties`, `~/.javalens.conf`, bundled JAR defaults) and initializes `ArchetypeClassifier`.
+* **`Dispatch`**: Routes execution to batch analysis/compare/merge/report modes, interactive Foundry wizard (`-i`), or embedded HTTP workbench (`-m server`).
+* **`Parse_AST`**: Runs parallel JDK Compiler Tree extraction with Mastercraft and stub telemetry.
+* **`Diff_Merge`**: Performs signature diffing and policy-aware block splicing.
+* **`Complete`**: Writes run-folder CSV artifacts, `javalens_summary.txt`, and `java_report_data.js` before exiting cleanly (`0`).

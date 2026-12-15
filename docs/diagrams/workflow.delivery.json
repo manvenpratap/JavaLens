@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ecfe0a9a-566e-4193-aec2-f67ff30f434c",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Volumes/Study/Projects/javalens/docs/diagrams/workflow.json",
+  "output": "/Volumes/Study/Projects/javalens/docs/diagrams/workflow.html",
+  "specification": {
+    "sha256": "f11e20831cfc7e8c2ee2f74dfae3570322e9e9b3489d5d22062a45766e6a41c1",
+    "bytes": 2904
+  },
+  "artifact": {
+    "sha256": "93b6891e24cfab6afc1651acd51c9fcfd6c1b0296bb825ef348ac9992b63da3a",
+    "bytes": 936597
+  }
+}

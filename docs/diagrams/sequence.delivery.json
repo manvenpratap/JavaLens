@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a4bc1499-ff1f-4fb9-b017-b5ee5b4e4195",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Volumes/Study/Projects/javalens/docs/diagrams/sequence.json",
+  "output": "/Volumes/Study/Projects/javalens/docs/diagrams/sequence.html",
+  "specification": {
+    "sha256": "345e6ad82e4a616e1f0ade7aa7ce175300cf444e1caebff6174d35cb0f299561",
+    "bytes": 2537
+  },
+  "artifact": {
+    "sha256": "5a9927e48431d9d060df24439cb2a8ba0ce907e6b366d1d01902afeecca960b0",
+    "bytes": 932052
+  }
+}

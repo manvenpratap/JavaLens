@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c39398e5-e90f-48aa-b49f-8daf492a0c39",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "/Volumes/Study/Projects/javalens/docs/diagrams/dataflow.json",
+  "output": "/Volumes/Study/Projects/javalens/docs/diagrams/dataflow.html",
+  "specification": {
+    "sha256": "abf5a7ced9048df6b8400d78dc9c3e24857d56e8783b0ae3244b6cb50c6f7cc4",
+    "bytes": 2446
+  },
+  "artifact": {
+    "sha256": "6ec844ddeeb3aed01473db2b37054af0574ba7de34e9a6a41171b0ea78fce611",
+    "bytes": 932766
+  }
+}

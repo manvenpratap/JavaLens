@@ -3,39 +3,39 @@
   "diagram_type": "sequence",
   "meta": {
     "title": "JavaLens - Semantic Comparison & Report Sequence",
-    "output": "sequence.html",
+    "output": "docs/diagrams/sequence.html",
     "column_fit": "spread",
     "animation": "trace",
     "quality_profile": "showcase"
   },
   "participants": [
-    { "id": "user", "type": "external", "label": "Developer", "sublabel": "Terminal / Web" },
-    { "id": "runtime", "type": "backend", "label": "JavaLens Core", "sublabel": "Main Orchestrator" },
-    { "id": "tree", "type": "backend", "label": "Compiler Tree", "sublabel": "JDK Tree API" },
-    { "id": "diff", "type": "backend", "label": "Comparator", "sublabel": "Semantic Diff" },
-    { "id": "report", "type": "database", "label": "Report Engine", "sublabel": "CSV & HTML Gen" }
+    { "id": "user", "type": "external", "label": "Developer", "sublabel": "Foundry CLI / Web UI" },
+    { "id": "runtime", "type": "backend", "label": "JavaLens Core", "sublabel": "Config & Orchestrator" },
+    { "id": "tree", "type": "backend", "label": "AST + Archetypes", "sublabel": "Compiler Tree & Rules" },
+    { "id": "diff", "type": "backend", "label": "Comparator & Merge", "sublabel": "Diff & Policy Splicer" },
+    { "id": "report", "type": "database", "label": "Report Engine", "sublabel": "CSV & Multi-Format" }
   ],
   "segments": [
-    { "from": 150, "to": 260, "label": "AST Walk" },
-    { "from": 270, "to": 390, "label": "Semantic Compare" },
-    { "from": 400, "to": 510, "label": "Report Generation" }
+    { "from": 150, "to": 265, "label": "AST & Archetype Pass" },
+    { "from": 275, "to": 395, "label": "Compare & Policy Merge" },
+    { "from": 405, "to": 515, "label": "Unified Reporting" }
   ],
   "messages": [
-    { "id": "m1", "from": "user", "to": "runtime", "y": 160, "label": "javalens.jar -m compare dirA dirB", "variant": "emphasis" },
-    { "id": "m2", "from": "runtime", "to": "tree", "y": 200, "label": "Parse compilation units", "variant": "emphasis" },
-    { "id": "m3", "from": "tree", "to": "runtime", "y": 240, "label": "Extracted AST member signatures", "variant": "return" },
-    { "id": "m4", "from": "runtime", "to": "diff", "y": 300, "label": "Classify Added, Modified, Removed", "variant": "emphasis" },
-    { "id": "m5", "from": "diff", "to": "runtime", "y": 350, "label": "Classified delta map", "variant": "return" },
-    { "id": "m6", "from": "runtime", "to": "report", "y": 420, "label": "Generate activity_report.csv", "variant": "emphasis" },
-    { "id": "m7", "from": "report", "to": "user", "y": 480, "label": "Unified Report & Console Table", "variant": "return" }
+    { "id": "m1", "from": "user", "to": "runtime", "y": 160, "label": "javalens.jar -m report -e v1 -g v2", "variant": "emphasis" },
+    { "id": "m2", "from": "runtime", "to": "tree", "y": 200, "label": "Parse AST & classify archetypes/stubs", "variant": "emphasis" },
+    { "id": "m3", "from": "tree", "to": "runtime", "y": 245, "label": "Classified class & method signatures", "variant": "return" },
+    { "id": "m4", "from": "runtime", "to": "diff", "y": 300, "label": "Diff signatures & merge marked blocks", "variant": "emphasis" },
+    { "id": "m5", "from": "diff", "to": "runtime", "y": 355, "label": "Delta map & merge_results telemetry", "variant": "return" },
+    { "id": "m6", "from": "runtime", "to": "report", "y": 425, "label": "Write javalens_report.csv & summary", "variant": "emphasis" },
+    { "id": "m7", "from": "report", "to": "user", "y": 485, "label": "Colorized CLI Cards / Web Audit Table", "variant": "return" }
   ],
   "activations": [
-    { "participant": "runtime", "from": 160, "to": 430, "type": "backend" },
-    { "participant": "tree", "from": 200, "to": 250, "type": "backend" },
-    { "participant": "diff", "from": 300, "to": 360, "type": "backend" },
-    { "participant": "report", "from": 420, "to": 490, "type": "database" }
+    { "participant": "runtime", "from": 160, "to": 440, "type": "backend" },
+    { "participant": "tree", "from": 200, "to": 255, "type": "backend" },
+    { "participant": "diff", "from": 300, "to": 365, "type": "backend" },
+    { "participant": "report", "from": 425, "to": 495, "type": "database" }
   ],
   "cards": [
-    { "dot": "emerald", "title": "Microsecond Execution", "items": ["Parses thousands of Java files in under 2 seconds without launching an IDE or Maven daemon"] }
+    { "dot": "emerald", "title": "Lazy Secondary Exports", "items": ["Unified pipeline emits lightweight CSVs and plain summary immediately; XLSX, JSON, HTML, MD, XML, and ZIP generate on demand"] }
   ]
 }

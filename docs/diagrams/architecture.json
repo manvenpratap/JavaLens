@@ -3,32 +3,39 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "JavaLens - System Architecture",
-    "output": "architecture.html",
+    "output": "docs/diagrams/architecture.html",
     "quality_profile": "showcase"
   },
+  "layout": {
+    "mode": "auto"
+  },
   "components": [
-    { "id": "user", "type": "external", "label": "Developer / CI", "sublabel": "CLI / Web GUI :8080", "pos": [40, 260], "size": [140, 60] },
-    { "id": "cli_server", "type": "backend", "label": "JavaLens Runtime", "sublabel": "CLI & Embedded HTTP", "pos": [280, 260], "size": [140, 60], "tag": "Zero Deps" },
-    { "id": "jdk_tree", "type": "backend", "label": "Compiler Tree API", "sublabel": "com.sun.source.tree", "pos": [520, 120], "size": [140, 60] },
-    { "id": "diff_engine", "type": "backend", "label": "Semantic Diff Engine", "sublabel": "AST Delta Comparator", "pos": [520, 260], "size": [140, 60] },
-    { "id": "merge_engine", "type": "backend", "label": "Marker Merge Engine", "sublabel": "Safe Block Transfer", "pos": [520, 400], "size": [140, 60] },
-    { "id": "web_ui", "type": "frontend", "label": "Precision Web GUI", "sublabel": "Single-file index.html", "pos": [780, 180], "size": [140, 60] },
-    { "id": "csv_report", "type": "database", "label": "Activity Reports", "sublabel": "Consolidated CSV Matrix", "pos": [780, 340], "size": [140, 60] }
+    { "id": "user", "type": "external", "label": "Developer / CI", "sublabel": "Foundry CLI & Web GUI :8080" },
+    { "id": "cli_server", "type": "backend", "label": "JavaLens Runtime", "sublabel": "CliTheme Wizard & HttpServer", "tag": "JDK 17+" },
+    { "id": "config_mgr", "type": "backend", "label": "Config Manager", "sublabel": "javalens.conf & presets" },
+    { "id": "jdk_tree", "type": "backend", "label": "Compiler Tree API", "sublabel": "com.sun.source.tree" },
+    { "id": "archetypes", "type": "backend", "label": "Archetype Classifier", "sublabel": "Rules, Mastercraft & STUBs" },
+    { "id": "diff_engine", "type": "backend", "label": "Semantic Diff Engine", "sublabel": "AST Delta Comparator" },
+    { "id": "merge_engine", "type": "backend", "label": "Marker Merge Engine", "sublabel": "Policy-Guided Splicing" },
+    { "id": "web_ui", "type": "frontend", "label": "Foundry Web UI", "sublabel": "Single-file index.html" },
+    { "id": "reports", "type": "database", "label": "Multi-Format Reports", "sublabel": "CSV, XLSX, JSON, HTML, ZIP" }
   ],
   "boundaries": [
-    { "kind": "region", "label": "Java 17+ JVM (Zero Third-Party Libraries)", "wraps": ["cli_server", "jdk_tree", "diff_engine", "merge_engine", "web_ui", "csv_report"] },
-    { "kind": "security-group", "label": "Pure JDK AST Analysis Core", "wraps": ["jdk_tree", "diff_engine", "merge_engine"] }
+    { "kind": "region", "label": "Java 17+ JVM (Zero Third-Party Libraries)", "wraps": ["cli_server", "config_mgr", "jdk_tree", "archetypes", "diff_engine", "merge_engine", "web_ui", "reports"] },
+    { "kind": "security-group", "label": "Pure JDK AST & Archetype Core", "wraps": ["jdk_tree", "archetypes", "diff_engine", "merge_engine"] }
   ],
   "connections": [
     { "id": "c1", "from": "user", "to": "cli_server", "label": "CLI / HTTP", "variant": "emphasis" },
-    { "id": "c2", "from": "cli_server", "to": "jdk_tree", "fromSide": "top", "toSide": "left" },
-    { "id": "c3", "from": "cli_server", "to": "diff_engine", "label": "compare", "variant": "emphasis" },
-    { "id": "c4", "from": "cli_server", "to": "merge_engine", "fromSide": "bottom", "toSide": "left" },
-    { "id": "c5", "from": "diff_engine", "to": "web_ui", "label": "AST telemetry", "variant": "emphasis" },
-    { "id": "c6", "from": "diff_engine", "to": "csv_report", "fromSide": "bottom", "toSide": "left" }
+    { "id": "c2", "from": "cli_server", "to": "config_mgr", "label": "load .conf" },
+    { "id": "c3", "from": "cli_server", "to": "jdk_tree", "label": "parse AST", "variant": "emphasis" },
+    { "id": "c4", "from": "jdk_tree", "to": "archetypes", "label": "classify members", "variant": "emphasis" },
+    { "id": "c5", "from": "archetypes", "to": "diff_engine", "label": "compare" },
+    { "id": "c6", "from": "archetypes", "to": "merge_engine", "label": "apply policies" },
+    { "id": "c7", "from": "merge_engine", "to": "reports", "label": "emit CSV/XLSX" },
+    { "id": "c8", "from": "cli_server", "to": "web_ui", "label": "AST telemetry", "variant": "emphasis" }
   ],
   "cards": [
-    { "dot": "emerald", "title": "Zero External Dependencies", "items": ["Uses only standard OpenJDK `com.sun.source.tree` Compiler APIs", "Compiles into a single self-contained fat JAR (`javalens.jar`)"] },
-    { "dot": "cyan", "title": "Microsecond Parsing", "items": ["Extracts classes, fields, and overloaded method signatures with microsecond latency", "Marker-guided merge prevents outer structure damage during code merges"] }
+    { "dot": "emerald", "title": "Zero External Dependencies", "items": ["Uses only standard OpenJDK com.sun.source.tree, HttpServer, and Swing APIs", "Compiles into a single self-contained fat JAR (javalens.jar) via ./build.sh"] },
+    { "dot": "cyan", "title": "Configurable Intelligence & Surfaces", "items": ["Editable BaNCS/Spring/DDD archetype & merger rules with Mastercraft and STUB detection", "Synchronized Foundry terminal CLI (CliTheme) and single-file Obsidian/Vellum Web UI"] }
   ]
 }

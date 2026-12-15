@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ec8fc7b2-7ccb-447a-8a19-7f9bb6512754",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Volumes/Study/Projects/javalens/docs/diagrams/architecture.json",
+  "output": "/Volumes/Study/Projects/javalens/docs/diagrams/architecture.html",
+  "specification": {
+    "sha256": "a7f3fe5a8057770421020a8db0551be386dafbe65df9367575cef1d0433f4af6",
+    "bytes": 2995
+  },
+  "artifact": {
+    "sha256": "5e6c9ac22cbe22a4998665579d0a7766cc79f437e485628dc295d70f18ae878b",
+    "bytes": 946660
+  }
+}
