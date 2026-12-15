@@ -1491,6 +1491,13 @@
         }
         .mobile-scrim.open { display: block; }
 
+        /* Compact top studio bar on medium laptop viewports (960px to 1344px) */
+        @media (max-width: 84rem) and (min-width: 60rem) {
+            .sidebar { gap: var(--space-sm); padding: 0 var(--space-md); }
+            .brand-sub, .sidebar .nav-kbd { display: none; }
+            .nav-item { padding: 0 var(--space-xs); }
+        }
+
         /* Responsive Mobile Navigation Drawer under 60rem (960px) */
         @media (max-width: 60rem) {
             .sidebar {
