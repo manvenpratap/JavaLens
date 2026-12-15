@@ -1,0 +1,58 @@
+{
+  "$schema": "./templates/config/pipeline.config.schema.json",
+  "version": "1.0.0",
+  "scope": "project",
+  "project_name": "javalens",
+  "inherit_global": true,
+  "pipeline": {
+    "steps": {
+      "required": [
+        {
+          "id": "mobile",
+          "name": "Mobile Delivery (APK & iOS)",
+          "command": "python3 scripts/pipeline.py mobile",
+          "trigger": "pre-push",
+          "description": "Auto-compiles Android APK and packages iOS simulator zip if mobile delivery is planned",
+          "blocking": true,
+          "enabled": false,
+          "exclusive_to_project": true
+        }
+      ],
+      "planned": [],
+      "periodic": []
+    },
+    "triggers": {}
+  },
+  "ai_governance": {
+    "skills": {
+      "required": [
+        "universal-pipeline",
+        "ponytail",
+        "archify",
+        "graphify",
+        "application-architecture-and-api-strategy"
+      ],
+      "excluded": [
+        "anti-ai-slop"
+      ]
+    },
+    "mcps": {
+      "required": [
+        "chrome-devtools"
+      ],
+      "excluded": []
+    },
+    "agents": {
+      "required": [
+        "self",
+        "research"
+      ],
+      "excluded": []
+    }
+  },
+  "hierarchy": {
+    "exclusive_overrides": [
+      "pipeline.steps.required.mobile"
+    ]
+  }
+}

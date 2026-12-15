@@ -22,3 +22,9 @@ Thumbs.db
 
 graphify-out/
 .hallmark/
+
+# Universal Pipeline local resources
+tests/screenshots/
+e2e-tests/screenshots/
+__pycache__/
+.pytest_cache/
