@@ -97,7 +97,7 @@ public class JavaAnalyzer {
             return;
         }
 
-        CliTheme.printSection("AST SIGNATURE ANALYSIS", "JDK Compiler Tree API · Archetypes · Mastercraft & Stub Detection");
+        CliTheme.printSection("AST SIGNATURE ANALYSIS", "JDK Compiler Tree API · Archetypes · Mastercraft & Stub Detection", CliTheme.CYAN);
         CliTheme.kv("Source Root", CliTheme.c(CliTheme.SKY, sourceRoot.toString()));
         CliTheme.kv("Output Folder", CliTheme.c(CliTheme.CREAM, outputDir.toString()));
         CliTheme.kv("Java Units", CliTheme.bold(CliTheme.AMBER, total + " file(s)"));

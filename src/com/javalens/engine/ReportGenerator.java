@@ -85,7 +85,7 @@ public class ReportGenerator {
         Path runFolder = config.createRunFolder();
         String runFolderName = runFolder.getFileName().toString();
 
-        CliTheme.printSection("UNIFIED REPORT PIPELINE", "Analyze -> Compare -> Merge -> CSV & Telemetry Summary");
+        CliTheme.printSection("UNIFIED REPORT PIPELINE", "Analyze -> Compare -> Merge -> CSV & Telemetry Summary", CliTheme.OK);
 
         // ── Step 1: Parse existing version (baseline) ────────────────────────────
         CliTheme.step(1, 5, "Analyzing existing Java files (baseline)...");

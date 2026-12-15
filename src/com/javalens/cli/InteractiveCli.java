@@ -66,27 +66,27 @@ public class InteractiveCli {
 
     private static void printMainMenu() {
         System.out.println();
-        System.out.println("  " + CliTheme.bold(CliTheme.CREAM, "WORKBENCH ACTIONS"));
-        System.out.println("  " + CliTheme.c(CliTheme.RULE, "──────────────────────────────────────────────────────────────"));
-        printMenuItem("1", CliTheme.COPPER, "ANALYZE", "Parse Java AST, archetypes, Mastercraft & stub methods");
-        printMenuItem("2", CliTheme.SKY,    "COMPARE", "Diff baseline (v1) vs generated (v2) member signatures");
-        printMenuItem("3", CliTheme.AMBER,  "MERGE",   "Marker-guided code merge governed by archetype policies");
-        printMenuItem("4", CliTheme.OK,     "REPORT",  "Full pipeline: analyze -> compare -> merge -> reports");
-        printMenuItem("5", CliTheme.CREAM,  "CONFIG",  "Inspect & edit paths, markers, archetypes & .conf file");
-        printMenuItem("S", CliTheme.SKY,    "SERVER",  "Launch Web GUI workbench (http://localhost:" + currentConfig.getServerPort() + ")");
-        printMenuItem("6", CliTheme.ERR,    "EXIT",    "Terminate CLI session (or press Q)");
-        System.out.println("  " + CliTheme.c(CliTheme.RULE, "──────────────────────────────────────────────────────────────"));
-        System.out.print("  " + CliTheme.bold(CliTheme.AMBER, "J> ") + CliTheme.c(CliTheme.CREAM, "Select action ") + CliTheme.c(CliTheme.MUTED, "[1-6, S, Q]") + ": ");
+        System.out.println("  " + CliTheme.pill(CliTheme.BG_CYAN, "MENU") + " " + CliTheme.bold(CliTheme.CREAM, "WORKBENCH ACTIONS"));
+        System.out.println("  " + CliTheme.c(CliTheme.TEAL, "──────────────────────────────────────────────────────────────"));
+        printMenuItem("1", CliTheme.BG_CYAN,    CliTheme.CYAN,    "ANALYZE", "Parse Java AST, archetypes, Mastercraft & stub methods");
+        printMenuItem("2", CliTheme.BG_VIOLET,  CliTheme.VIOLET,  "COMPARE", "Diff baseline (v1) vs generated (v2) member signatures");
+        printMenuItem("3", CliTheme.BG_GOLD,    CliTheme.GOLD,    "MERGE",   "Marker-guided code merge governed by archetype policies");
+        printMenuItem("4", CliTheme.BG_OK,      CliTheme.OK,      "REPORT",  "Full pipeline: analyze -> compare -> merge -> reports");
+        printMenuItem("5", CliTheme.BG_COPPER,  CliTheme.COPPER,  "CONFIG",  "Inspect & edit paths, markers, archetypes & .conf file");
+        printMenuItem("S", CliTheme.BG_TEAL,    CliTheme.TEAL,    "SERVER",  "Launch Web GUI workbench (http://localhost:" + currentConfig.getServerPort() + ")");
+        printMenuItem("6", CliTheme.BG_ERR,     CliTheme.ERR,     "EXIT",    "Terminate CLI session (or press Q)");
+        System.out.println("  " + CliTheme.c(CliTheme.TEAL, "──────────────────────────────────────────────────────────────"));
+        System.out.print("  " + CliTheme.pill(CliTheme.BG_GOLD, "J>") + " " + CliTheme.bold(CliTheme.CREAM, "Select action ") + CliTheme.c(CliTheme.CYAN, "[1-6, S, Q]") + ": ");
     }
 
-    private static void printMenuItem(String key, String accent, String name, String desc) {
-        String keyBadge = CliTheme.bold(accent, "[" + key + "]");
-        String title = CliTheme.padRight(CliTheme.bold(CliTheme.CREAM, name), 9);
-        System.out.println("  " + keyBadge + " " + title + CliTheme.c(CliTheme.MUTED, desc));
+    private static void printMenuItem(String key, String bgAccent, String fgAccent, String name, String desc) {
+        String keyBadge = CliTheme.pill(bgAccent, key);
+        String title = CliTheme.padRight(CliTheme.bold(fgAccent, name), 9);
+        System.out.println("  " + keyBadge + " " + title + CliTheme.c(CliTheme.CREAM, desc));
     }
 
     private static void runAnalyzeFlow() {
-        CliTheme.printSection("CODEBASE AST ANALYSIS", "Extract attributes, methods, archetypes, Mastercraft blocks, and stubs");
+        CliTheme.printSection("CODEBASE AST ANALYSIS", "Extract attributes, methods, archetypes, Mastercraft blocks, and stubs", CliTheme.CYAN);
 
         String workspace = promptInput("Workspace source path", currentConfig.getSourceFolder());
         if (workspace.isEmpty()) {
@@ -123,7 +123,7 @@ public class InteractiveCli {
             return;
         }
 
-        CliTheme.printSection("SEMANTIC VERSION COMPARE", "Contrast attributes and method signatures between v1 and v2");
+        CliTheme.printSection("SEMANTIC VERSION COMPARE", "Contrast attributes and method signatures between v1 and v2", CliTheme.VIOLET);
         String existingPath = promptInput("Baseline path (v1)", currentConfig.getExistingPath());
         String generatedPath = promptInput("Generated path (v2)", currentConfig.getGeneratedPath());
         if (existingPath.isEmpty() || generatedPath.isEmpty()) {
@@ -154,7 +154,7 @@ public class InteractiveCli {
             return;
         }
 
-        CliTheme.printSection("MARKER-GUIDED CODE MERGE", "Merge generated marker blocks while respecting archetype policies");
+        CliTheme.printSection("MARKER-GUIDED CODE MERGE", "Merge generated marker blocks while respecting archetype policies", CliTheme.GOLD);
         String existingFolder = promptInput("Baseline folder (v1)", currentConfig.getExistingPath());
         String generatedFolder = promptInput("Generated folder (v2)", currentConfig.getGeneratedPath());
         if (existingFolder.isEmpty() || generatedFolder.isEmpty()) {
@@ -185,7 +185,7 @@ public class InteractiveCli {
     }
 
     private static void runReportFlow() {
-        CliTheme.printSection("UNIFIED PIPELINE & REPORT", "Analyze, compare, merge, and emit unified CSV + summary");
+        CliTheme.printSection("UNIFIED PIPELINE & REPORT", "Analyze, compare, merge, and emit unified CSV + summary", CliTheme.OK);
         String existingPath = promptInput("Baseline path (v1)", currentConfig.getExistingPath());
         String generatedPath = promptInput("Generated path (v2)", currentConfig.getGeneratedPath());
         if (existingPath.isEmpty() || generatedPath.isEmpty()) {
@@ -208,7 +208,7 @@ public class InteractiveCli {
     }
 
     private static void runServerFlow() {
-        CliTheme.printSection("WEB WORKBENCH SERVER", "Starting embedded HTTP server on port " + currentConfig.getServerPort());
+        CliTheme.printSection("WEB WORKBENCH SERVER", "Starting embedded HTTP server on port " + currentConfig.getServerPort(), CliTheme.TEAL);
         try {
             WebServer.start(currentConfig.getServerPort());
             CliTheme.info("Server stays running in background while you use this CLI session.");
@@ -238,12 +238,12 @@ public class InteractiveCli {
             printCfgRow("13", "Archetype Preset",      currentConfig.getArchetypesPreset());
             printCfgRow("14", "POJO Standard Accessors", String.valueOf(currentConfig.isPojoIncludeStandardAccessors()));
 
-            System.out.println("\n  " + CliTheme.c(CliTheme.RULE, "──────────────────────────────────────────────────────────────"));
-            System.out.println("  " + CliTheme.bold(CliTheme.OK, "[S]") + " Save active .conf   "
-                    + CliTheme.bold(CliTheme.SKY, "[W]") + " Write custom .conf   "
-                    + CliTheme.bold(CliTheme.AMBER, "[L]") + " Load .conf   "
-                    + CliTheme.bold(CliTheme.MUTED, "[B]") + " Back");
-            System.out.print("  " + CliTheme.bold(CliTheme.AMBER, "cfg> ") + "Select option: ");
+            System.out.println("\n  " + CliTheme.c(CliTheme.TEAL, "──────────────────────────────────────────────────────────────"));
+            System.out.println("  " + CliTheme.pill(CliTheme.BG_OK, "S") + " " + CliTheme.c(CliTheme.OK, "Save active") + "  "
+                    + CliTheme.pill(CliTheme.BG_CYAN, "W") + " " + CliTheme.c(CliTheme.SKY, "Write custom") + "  "
+                    + CliTheme.pill(CliTheme.BG_VIOLET, "L") + " " + CliTheme.c(CliTheme.VIOLET, "Load .conf") + "  "
+                    + CliTheme.pill(CliTheme.BG_ERR, "B") + " " + CliTheme.c(CliTheme.MUTED, "Back"));
+            System.out.print("  " + CliTheme.pill(CliTheme.BG_COPPER, "cfg>") + " Select option: ");
 
             String choice = readLineUpper();
             if (choice == null || choice.equals("B") || choice.isEmpty()) return;
@@ -308,13 +308,13 @@ public class InteractiveCli {
     }
 
     private static void printCfgGroup(String label) {
-        System.out.println("\n  " + CliTheme.bold(CliTheme.AMBER, label));
+        System.out.println("\n  " + CliTheme.pill(CliTheme.BG_MAGENTA, label));
     }
 
     private static void printCfgRow(String num, String label, String val) {
-        String badge = CliTheme.c(CliTheme.COPPER, String.format("[%2s]", num));
-        System.out.println("  " + badge + " " + CliTheme.padRight(CliTheme.c(CliTheme.MUTED, label), 24)
-                + CliTheme.c(CliTheme.RULE, " : ") + CliTheme.statusBadge(val));
+        String badge = CliTheme.bold(CliTheme.CYAN, String.format("[%2s]", num));
+        System.out.println("  " + badge + " " + CliTheme.padRight(CliTheme.c(CliTheme.CREAM, label), 24)
+                + CliTheme.c(CliTheme.TEAL, " : ") + CliTheme.styleValue(val));
     }
 
     private static void showAnalyzeSummary(String outDir) {

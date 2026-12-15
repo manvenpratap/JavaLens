@@ -140,7 +140,7 @@ public class MergeEngine {
             outputDir = config.createRunFolder();
         }
 
-        CliTheme.printSection("MARKER-GUIDED CODE MERGE", "Preset: " + config.getArchetypesPreset().toUpperCase() + "  ·  Markers: " + startMarker + " .. " + endMarker);
+        CliTheme.printSection("MARKER-GUIDED CODE MERGE", "Preset: " + config.getArchetypesPreset().toUpperCase() + "  ·  Markers: " + startMarker + " .. " + endMarker, CliTheme.GOLD);
         CliTheme.kv("Baseline (v1)", CliTheme.c(CliTheme.MUTED, existingJavaFiles.toString()));
         CliTheme.kv("Generated (v2)", CliTheme.c(CliTheme.SKY, generatedJavaFiles.toString()));
         CliTheme.kv("Merged Output", CliTheme.c(CliTheme.CREAM, outputDir.toString()));

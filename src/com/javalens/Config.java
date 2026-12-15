@@ -643,44 +643,45 @@ public class Config {
 
     private static void printHelp() {
         CliTheme.printBanner(DEFAULT_CONF_FILE, "bancs", Runtime.getRuntime().availableProcessors(), "// START_MERGE .. // END_MERGE");
-        System.out.println("\n  " + CliTheme.bold(CliTheme.CREAM, "USAGE"));
-        System.out.println("    " + CliTheme.c(CliTheme.SKY, "java -jar javalens.jar") + " " + CliTheme.c(CliTheme.AMBER, "[options]"));
-        System.out.println("    " + CliTheme.c(CliTheme.SKY, "./run.sh") + " " + CliTheme.c(CliTheme.AMBER, "-m <mode> [options]") + CliTheme.c(CliTheme.MUTED, "    (or: java -jar javalens.jar <src> [out] [threads])"));
+        System.out.println("\n  " + CliTheme.pill(CliTheme.BG_TEAL, "USAGE"));
+        System.out.println("    " + CliTheme.bold(CliTheme.SKY, "java -jar javalens.jar") + " " + CliTheme.bold(CliTheme.GOLD, "[options]"));
+        System.out.println("    " + CliTheme.bold(CliTheme.OK, "./run.sh") + " " + CliTheme.bold(CliTheme.VIOLET, "-m <mode>") + " " + CliTheme.c(CliTheme.GOLD, "[options]") + CliTheme.c(CliTheme.MUTED, "    (or: java -jar javalens.jar <src> [out] [threads])"));
 
-        printHelpSection("EXECUTION MODES");
-        printHelpFlag("-m, --mode <mode>",        "analyze | compare | merge | interactive | server | report (default: analyze)");
-        printHelpFlag("-i, --interactive",        "Launch interactive Foundry terminal workbench");
-        printHelpFlag("-p, --port <num>",         "Web GUI workbench server port (default: 8080)");
+        printHelpSection(CliTheme.BG_CYAN, "EXECUTION MODES");
+        printHelpFlag("-m, --mode",        "<mode>",  "analyze | compare | merge | interactive | server | report (default: analyze)");
+        printHelpFlag("-i, --interactive", "",        "Launch interactive Foundry terminal workbench");
+        printHelpFlag("-p, --port",        "<num>",   "Web GUI workbench server port (default: 8080)");
 
-        printHelpSection("PATHS & PARALLELISM");
-        printHelpFlag("-s, --source <path>",      "Source folder to scan (analyze mode)");
-        printHelpFlag("-e, --existing <path>",    "Baseline Java folder/file (also -o, --old)");
-        printHelpFlag("-g, --generated <path>",   "Generated Java folder/file (also -n, --new)");
-        printHelpFlag("-d, --output-dir <path>",  "Output directory for run artifacts (default: java_analysis_output)");
-        printHelpFlag("-t, --threads <num>",      "Parallel parser worker threads (default: available cores)");
+        printHelpSection(CliTheme.BG_VIOLET, "PATHS & PARALLELISM");
+        printHelpFlag("-s, --source",      "<path>",  "Source folder to scan (analyze mode)");
+        printHelpFlag("-e, --existing",    "<path>",  "Baseline Java folder/file (also -o, --old)");
+        printHelpFlag("-g, --generated",   "<path>",  "Generated Java folder/file (also -n, --new)");
+        printHelpFlag("-d, --output-dir",  "<path>",  "Output directory for run artifacts (default: java_analysis_output)");
+        printHelpFlag("-t, --threads",     "<num>",   "Parallel parser worker threads (default: available cores)");
 
-        printHelpSection("MERGE & ARCHETYPE RULES");
-        printHelpFlag("--start-marker <str>",     "Start marker for merge blocks (default: // START_MERGE)");
-        printHelpFlag("--end-marker <str>",       "End marker for merge blocks (default: // END_MERGE)");
-        printHelpFlag("--archetype-preset <id>",  "Archetype preset: bancs | spring | ddd (default: bancs)");
-        printHelpFlag("--archetype-rules <arg>",  "Custom archetype rules JSON or file path");
-        printHelpFlag("--merger-rules <arg>",     "Custom merger policy rules JSON or file path");
-        printHelpFlag("--pojo-accessors <bool>",  "Classify get*/set*/is*/has* as POJO accessors");
-        printHelpFlag("--pojo-patterns <csv>",    "Comma-separated custom POJO accessor wildcard patterns");
+        printHelpSection(CliTheme.BG_GOLD, "MERGE & ARCHETYPE RULES");
+        printHelpFlag("--start-marker",    "<str>",   "Start marker for merge blocks (default: // START_MERGE)");
+        printHelpFlag("--end-marker",      "<str>",   "End marker for merge blocks (default: // END_MERGE)");
+        printHelpFlag("--archetype-preset","<id>",    "Archetype preset: bancs | spring | ddd (default: bancs)");
+        printHelpFlag("--archetype-rules", "<arg>",   "Custom archetype rules JSON or file path");
+        printHelpFlag("--merger-rules",    "<arg>",   "Custom merger policy rules JSON or file path");
+        printHelpFlag("--pojo-accessors",  "<bool>",  "Classify get*/set*/is*/has* as POJO accessors");
+        printHelpFlag("--pojo-patterns",   "<csv>",   "Comma-separated custom POJO accessor wildcard patterns");
 
-        printHelpSection("CONFIGURATION & HELP");
-        printHelpFlag("-c, --config <path>",      "Config .conf/.properties path (default: javalens.conf)");
-        printHelpFlag("--save-config [path]",     "Persist active runtime settings to .conf and exit");
-        printHelpFlag("-h, --help",               "Display this help reference");
+        printHelpSection(CliTheme.BG_OK, "CONFIGURATION & HELP");
+        printHelpFlag("-c, --config",      "<path>",  "Config .conf/.properties path (default: javalens.conf)");
+        printHelpFlag("--save-config",     "[path]",  "Persist active runtime settings to .conf and exit");
+        printHelpFlag("-h, --help",        "",        "Display this help reference (respects NO_COLOR=1)");
         System.out.println();
     }
 
-    private static void printHelpSection(String title) {
-        System.out.println("\n  " + CliTheme.bold(CliTheme.AMBER, title));
+    private static void printHelpSection(String bg, String title) {
+        System.out.println("\n  " + CliTheme.pill(bg, title));
     }
 
-    private static void printHelpFlag(String flag, String desc) {
-        System.out.println("    " + CliTheme.padRight(CliTheme.c(CliTheme.COPPER, flag), 26) + CliTheme.c(CliTheme.CREAM, desc));
+    private static void printHelpFlag(String flag, String arg, String desc) {
+        String left = CliTheme.bold(CliTheme.SKY, flag) + (arg.isEmpty() ? "" : " " + CliTheme.c(CliTheme.GOLD, arg));
+        System.out.println("    " + CliTheme.padRight(left, 28) + CliTheme.c(CliTheme.CREAM, desc));
     }
 
     // Getters

@@ -48,7 +48,7 @@ public class CompareEngine {
             System.exit(1);
         }
 
-        CliTheme.printSection("SEMANTIC VERSION COMPARISON", "Comparing AST Attributes & Method Signatures Across Versions");
+        CliTheme.printSection("SEMANTIC VERSION COMPARISON", "Comparing AST Attributes & Method Signatures Across Versions", CliTheme.VIOLET);
         CliTheme.kv("Baseline (v1)", CliTheme.c(CliTheme.MUTED, existingPath.toString()));
         CliTheme.kv("Generated (v2)", CliTheme.c(CliTheme.SKY, generatedPath.toString()));
         CliTheme.kv("Output Run", CliTheme.c(CliTheme.CREAM, outputDir.toString()));
