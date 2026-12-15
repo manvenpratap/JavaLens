@@ -29,7 +29,8 @@
          * nav: horizontal top studio ribbon with compact mode · signature: hairline compilation and archetype ledger · states: loading, empty, error, offline
          * axes: dark/geometric-sans/chromatic-amber · posture: Restrained · contrast: pass · v2.0.0 */
         /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: S, rebuilt around a horizontal studio bar, hairline telemetry ledger, open Settings sections, and verified light/dark contrast
-         * finish-review: subagent · 8 findings · 8 resolved */
+         * finish-review: subagent · 8 findings · 8 resolved
+         * dropped onclick="event.stopPropagation()" · replaced nested clickable .cli-bar container with a native button for the Execution Stream toggle */
 
         :root {
             --font-display: 'Geologica', 'IBM Plex Sans', system-ui, sans-serif;
@@ -1024,8 +1025,8 @@
         /* Resizable Split Workbench (AST Analysis) */
         .split-workbench {
             display: flex;
-            min-height: 480px;
-            height: calc(100dvh - 300px);
+            min-height: 400px;
+            height: clamp(400px, calc(100dvh - 320px), 640px);
             border-radius: var(--radius-lg);
             border: 1px solid var(--color-rule);
             background: var(--color-paper-2);
@@ -1228,8 +1229,8 @@
             border: 1px solid var(--color-rule);
             border-radius: var(--radius-lg);
             overflow: hidden;
-            min-height: 400px;
-            height: calc(100dvh - 380px);
+            min-height: 360px;
+            height: clamp(360px, calc(100dvh - 360px), 620px);
         }
         .diff-pane {
             background: var(--color-input);
@@ -2016,7 +2017,7 @@
                                 </button>
                                 <div id="diff-selector-dropdown" class="dropdown-menu" style="display:none;" role="listbox">
                                     <div style="padding:var(--space-xs);border-bottom:1px solid var(--color-rule);">
-                                        <input type="text" id="diff-file-search-input" class="input" style="height:32px;" placeholder="Search changed classes…" oninput="filterDiffFiles()">
+                                        <input type="text" id="diff-file-search-input" class="input" style="height:32px;" placeholder="Search changed classes…" oninput="filterDiffFiles()" aria-label="Search changed classes">
                                     </div>
                                     <div id="diff-file-list-options" style="max-height:220px;overflow-y:auto;"></div>
                                 </div>
@@ -2131,7 +2132,7 @@
                                         <h2 class="card-title">Merge Results and Itemized Audit</h2>
                                         <div style="font-size:12px;color:var(--color-muted);">Preserved methods, merged marker blocks, and archetype rules.</div>
                                     </div>
-                                    <input id="merge-results-search" class="input" style="width:210px;height:32px;" type="text" placeholder="Filter merge results…" oninput="renderMergeResultsTable()">
+                                    <input id="merge-results-search" class="input" style="width:210px;height:32px;" type="text" placeholder="Filter merge results…" oninput="renderMergeResultsTable()" aria-label="Filter merge results">
                                 </div>
                                 <div class="table-wrap" style="max-height:420px;">
                                     <table class="data-table mobile-cards report-table">
@@ -2217,7 +2218,7 @@
                                 <div style="padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--color-rule);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);">
                                     <h2 class="card-title">Consolidated Member Audit</h2>
                                     <div style="display:flex;flex-wrap:wrap;gap:var(--space-xs);">
-                                        <input id="report-filter" class="input" style="width:200px;height:32px;" type="text" placeholder="Filter file, class, member…" oninput="filterReportTable()">
+                                        <input id="report-filter" class="input" style="width:200px;height:32px;" type="text" placeholder="Filter file, class, member…" oninput="filterReportTable()" aria-label="Filter report members">
                                         <select id="report-status-filter" class="select" style="width:150px;height:32px;" onchange="filterReportTable()" aria-label="Filter by status">
                                             <option value="">All Statuses</option>
                                             <option value="NEWLY_ADDED">Newly Added</option>
@@ -2567,13 +2568,13 @@
 
                 <aside id="cli-dock" class="cli-dock dock-bottom" aria-label="Execution Stream Monitor">
                     <div id="cli-resizer-h" class="cli-resizer-h" title="Drag to resize stream panel"></div>
-                    <div class="cli-bar" onclick="toggleCliDrawer()">
+                    <div class="cli-bar">
                         <div class="cli-bar-left">
                             <span id="cli-dot" class="status-dot" aria-hidden="true"></span>
-                            <strong>Execution Stream</strong>
+                            <button type="button" class="btn btn-sm btn-ghost" onclick="toggleCliDrawer()"><strong>Execution Stream</strong></button>
                             <span id="cli-latest-line" class="cli-latest">Engine Ready: listening for AST commands</span>
                         </div>
-                        <div class="cli-bar-actions" style="display:flex;align-items:center;gap:var(--space-2xs);flex-shrink:0;" onclick="event.stopPropagation()">
+                        <div class="cli-bar-actions" style="display:flex;align-items:center;gap:var(--space-2xs);flex-shrink:0;">
                             <button type="button" class="btn btn-sm btn-ghost" onclick="toggleCliDockMode()" id="cli-dock-mode-btn" title="Switch Bottom / Side Dock">Dock Side</button>
                             <button type="button" class="btn btn-sm btn-ghost" onclick="copyTerminalLogs()">Copy</button>
                             <button type="button" class="btn btn-sm btn-ghost" onclick="clearTerminalLogs()">Clear</button>
@@ -3675,6 +3676,7 @@
                 btn.onclick = () => {
                     selectCompareFile(file);
                     document.getElementById('diff-selector-dropdown').style.display = 'none';
+                    document.getElementById('diff-selector-trigger')?.setAttribute('aria-expanded', 'false');
                 };
                 list.appendChild(btn);
             });
@@ -4464,6 +4466,8 @@
                     tdOn.setAttribute('data-label', 'On');
                     const chk = document.createElement('input');
                     chk.type = 'checkbox';
+                    chk.id = `mr-enable-${idx}`;
+                    chk.name = `mr-enable-${idx}`;
                     chk.checked = isOn;
                     chk.setAttribute('aria-label', `Enable merger policy for ${mr.archetype}`);
                     chk.title = 'Enable or disable merger policy';
@@ -4480,6 +4484,8 @@
                     const tdAct = document.createElement('td');
                     tdAct.setAttribute('data-label', 'Merger Action');
                     const sel = document.createElement('select');
+                    sel.id = `mr-action-${idx}`;
+                    sel.name = `mr-action-${idx}`;
                     sel.className = 'select';
                     sel.setAttribute('aria-label', `Merger action for ${mr.archetype}`);
                     sel.style.cssText = 'height:28px;font-size:11px;min-width:148px;';
@@ -4540,6 +4546,8 @@
                     tdOn.setAttribute('data-label', 'On');
                     const chk = document.createElement('input');
                     chk.type = 'checkbox';
+                    chk.id = `ar-enable-${idx}`;
+                    chk.name = `ar-enable-${idx}`;
                     chk.checked = isOn;
                     chk.setAttribute('aria-label', `Enable archetype rule ${r.badge}`);
                     chk.title = 'Enable or disable rule';
@@ -4634,8 +4642,24 @@
         }
 
         /* ── Modals + Focus Trap & Restoration ───────────────────────────────── */
+        function setModalShellInert(isInert) {
+            const shell = document.querySelector('.app-shell');
+            if (!shell) return;
+            if (isInert) shell.setAttribute('inert', '');
+            else shell.removeAttribute('inert');
+        }
+        function trapModalFocus(e, modalEl) {
+            if (e.key !== 'Tab' || !modalEl?.classList.contains('open')) return false;
+            const focusables = [...modalEl.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+            if (!focusables.length) return false;
+            const first = focusables[0], last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return true; }
+            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return true; }
+            return false;
+        }
         function openWorkspaceModal() {
             lastFocusedTrigger = document.activeElement;
+            setModalShellInert(true);
             const modal = document.getElementById('workspace-modal');
             modal.classList.add('open');
             document.getElementById('workspace-input-path').value = activeWorkspace;
@@ -4644,14 +4668,19 @@
         }
         function closeWorkspaceModal() {
             document.getElementById('workspace-modal').classList.remove('open');
+            setModalShellInert(false);
             lastFocusedTrigger?.focus?.();
         }
         function showShortcutsModal() {
             lastFocusedTrigger = document.activeElement;
-            document.getElementById('shortcuts-modal').classList.add('open');
+            setModalShellInert(true);
+            const modal = document.getElementById('shortcuts-modal');
+            modal.classList.add('open');
+            setTimeout(() => modal.querySelector('button')?.focus(), 20);
         }
         function closeShortcutsModal() {
             document.getElementById('shortcuts-modal').classList.remove('open');
+            setModalShellInert(false);
             lastFocusedTrigger?.focus?.();
         }
         function updateDefaultOutputPreview() {
@@ -4703,6 +4732,24 @@
 
         /* ── Global Keyboard Shortcuts & Connectivity Listeners ─────────────── */
         window.addEventListener('keydown', (e) => {
+            const wsModal = document.getElementById('workspace-modal');
+            const scModal = document.getElementById('shortcuts-modal');
+            if (trapModalFocus(e, wsModal) || trapModalFocus(e, scModal)) return;
+
+            const activeTablist = document.activeElement?.closest?.('[role="tablist"]');
+            if (activeTablist && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+                const tabs = [...activeTablist.querySelectorAll('[role="tab"]')];
+                const cur = tabs.indexOf(document.activeElement);
+                if (tabs.length && cur >= 0) {
+                    e.preventDefault();
+                    const nextIdx = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
+                        : (cur + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                    tabs[nextIdx].focus();
+                    tabs[nextIdx].click();
+                    return;
+                }
+            }
+
             const tag = (document.activeElement?.tagName || '').toLowerCase();
             const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
             if (e.key === 'Escape') {
@@ -4710,6 +4757,7 @@
                 closeShortcutsModal();
                 toggleMobileNav(false);
                 document.getElementById('diff-selector-dropdown').style.display = 'none';
+                document.getElementById('diff-selector-trigger')?.setAttribute('aria-expanded', 'false');
                 return;
             }
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -4734,7 +4782,10 @@
         window.addEventListener('click', (e) => {
             const wrap = document.getElementById('diff-file-selector-container');
             const menu = document.getElementById('diff-selector-dropdown');
-            if (wrap && menu && !wrap.contains(e.target)) menu.style.display = 'none';
+            if (wrap && menu && !wrap.contains(e.target)) {
+                menu.style.display = 'none';
+                document.getElementById('diff-selector-trigger')?.setAttribute('aria-expanded', 'false');
+            }
         });
 
         function syncOfflineBanner() {
