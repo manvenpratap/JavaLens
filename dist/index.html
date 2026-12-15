@@ -1104,15 +1104,32 @@
             white-space: nowrap;
         }
 
-        /* Data Tables (Sentence case body heads, horizontal rules only) */
+        /* Visually hidden utility (accessible status announcements & table captions) */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Data Tables (Foundry ledger headers, sortable controls, container-adaptive cards) */
         .table-wrap {
             flex: 1;
             min-height: 0;
             overflow: auto;
+            container-type: inline-size;
+            scroll-padding-top: 40px;
+            scrollbar-width: thin;
         }
         table.data-table {
             width: 100%;
-            border-collapse: collapse;
+            border-collapse: separate;
+            border-spacing: 0;
             font-family: var(--font-mono);
             font-size: 12px;
             text-align: left;
@@ -1122,24 +1139,120 @@
             top: 0;
             z-index: 5;
             background: var(--color-paper-2);
-            color: var(--color-muted);
+            color: var(--color-ink-2);
             font-family: var(--font-body);
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
-            padding: var(--space-sm) var(--space-sm);
+            text-transform: uppercase;
+            letter-spacing: 0.045em;
+            padding: 10px 12px;
             border-bottom: 1px solid var(--color-rule-strong);
+            box-shadow: 0 1px 0 var(--color-rule);
             white-space: nowrap;
+            vertical-align: middle;
         }
+        table.data-table th.num { text-align: right; }
+        table.data-table thead th:has(> button.th-sort-btn) { padding: 0; }
+        .th-sort-btn {
+            appearance: none;
+            background: transparent;
+            border: 0;
+            color: inherit;
+            font: inherit;
+            letter-spacing: inherit;
+            text-transform: inherit;
+            cursor: pointer;
+            width: 100%;
+            min-height: 36px;
+            padding: 9px 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            text-align: left;
+            transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+        }
+        table.data-table th.num > .th-sort-btn { justify-content: flex-end; }
+        .th-sort-btn:hover {
+            background: var(--color-hover);
+            color: var(--color-ink);
+        }
+        .th-sort-btn:focus-visible {
+            outline: 2px solid var(--color-focus);
+            outline-offset: -2px;
+        }
+        .th-sort-icon {
+            width: 12px;
+            height: 12px;
+            flex-shrink: 0;
+            opacity: 0.28;
+            transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+        }
+        .th-sort-btn:hover .th-sort-icon { opacity: 0.72; }
+        table.data-table th[aria-sort] > .th-sort-btn { color: var(--color-ink); }
+        table.data-table th[aria-sort] .th-sort-icon { opacity: 1; color: var(--color-accent); }
+        table.data-table th[aria-sort="ascending"] .th-sort-icon { transform: rotate(180deg); }
+
         table.data-table tbody tr {
-            border-bottom: 1px solid var(--color-rule);
             transition: background-color var(--dur-micro) var(--ease-out);
         }
-        table.data-table tbody tr:nth-child(even) { background: var(--color-row-alt); }
-        table.data-table tbody tr:hover { background: var(--color-hover); }
-        table.data-table td {
-            padding: var(--space-xs) var(--space-sm);
+        table.data-table tbody td {
+            padding: 10px 12px;
             vertical-align: middle;
             color: var(--color-ink-2);
+            border-bottom: 1px solid var(--color-rule);
+            line-height: 1.45;
+            transition: background-color var(--dur-micro) var(--ease-out);
+        }
+        table.data-table tbody tr:last-child td { border-bottom: 0; }
+        table.data-table tbody tr:nth-child(even) td { background: var(--color-row-alt); }
+        table.data-table tbody tr:hover td { background: var(--color-hover); }
+        table.data-table tbody tr:hover > :first-child { box-shadow: inset 2px 0 0 var(--color-accent); }
+        table.data-table td.num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .cell-ident { font-weight: 600; color: var(--color-ink); }
+        .cell-sig-params { color: var(--sky); }
+        .cell-type { color: var(--accent); }
+        .cell-init { color: var(--amber); }
+        .badge-stack {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .cell-check {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: var(--radius-xs);
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .cell-check.yes {
+            background: var(--color-success-soft);
+            color: var(--color-success);
+            border: 1px solid var(--color-success-border);
+        }
+        .cell-check.no { color: var(--color-faint); }
+        .copy-sig-btn {
+            opacity: 0.72;
+            transition: opacity var(--dur-micro) var(--ease-out);
+        }
+        table.data-table tbody tr:hover .copy-sig-btn,
+        table.data-table tbody tr:focus-within .copy-sig-btn { opacity: 1; }
+        .table-check-input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--color-accent);
+            cursor: pointer;
+            vertical-align: middle;
         }
 
         .row-stagger {
@@ -1376,13 +1489,13 @@
             text-overflow: ellipsis;
             max-width: 48ch;
         }
-        table.data-table.report-table th,
+        table.data-table.report-table thead th { padding: 8px 10px; }
+        table.data-table.report-table thead th:has(> button.th-sort-btn) { padding: 0; }
+        table.data-table.report-table thead th .th-sort-btn { padding: 8px 10px; }
         table.data-table.report-table td {
-            padding: var(--space-xs);
+            padding: 8px 10px;
             font-size: 12px;
-        }
-        table.data-table.report-table td {
-            max-width: 156px;
+            max-width: 196px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -1567,30 +1680,38 @@
             }
         }
 
-        @media (max-width: 40rem) {
-            .cli-latest { display: none; }
-            #cli-dock-mode-btn { display: none; }
-            .cli-bar { padding: var(--space-2xs) var(--space-sm); }
+        @container (width < 36rem) {
             table.mobile-cards thead { display: none; }
             table.data-table.report-table td { max-width: none; white-space: normal; }
             table.mobile-cards, table.mobile-cards tbody, table.mobile-cards tr, table.mobile-cards td {
                 display: block;
                 width: 100%;
             }
-            table.mobile-cards tr {
-                padding: var(--space-xs) var(--space-sm);
-                border-bottom: 1px solid var(--color-rule);
+            table.mobile-cards tbody tr {
+                margin-bottom: var(--space-xs);
+                border: 1px solid var(--color-rule);
+                border-radius: var(--radius-md);
+                background: var(--color-paper-2);
+                overflow: hidden;
             }
-            table.mobile-cards td {
+            table.mobile-cards tbody tr:nth-child(even) td { background: transparent; }
+            table.mobile-cards tbody tr:hover > :first-child { box-shadow: none; }
+            table.mobile-cards tbody td {
                 display: flex;
                 flex-wrap: wrap;
                 justify-content: space-between;
                 align-items: center;
                 gap: var(--space-sm);
-                padding: var(--space-2xs) 0;
+                padding: 8px var(--space-sm);
+                border-bottom: 1px solid var(--color-rule);
                 text-align: right;
             }
-            table.mobile-cards td::before {
+            table.mobile-cards tbody td:first-child {
+                background: var(--color-paper-3);
+                font-weight: 600;
+            }
+            table.mobile-cards tbody td:last-child { border-bottom: 0; }
+            table.mobile-cards tbody td::before {
                 content: attr(data-label);
                 font-family: var(--font-body);
                 font-size: var(--text-xs);
@@ -1599,6 +1720,12 @@
                 text-align: left;
                 flex-shrink: 0;
             }
+        }
+
+        @media (max-width: 40rem) {
+            .cli-latest { display: none; }
+            #cli-dock-mode-btn { display: none; }
+            .cli-bar { padding: var(--space-2xs) var(--space-sm); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1948,7 +2075,7 @@
                                         </div>
                                     </div>
 
-                                    <div id="table-content-area" class="table-wrap" role="region" aria-label="AST Signatures Table"></div>
+                                    <div id="table-content-area" class="table-wrap" role="region" aria-label="AST Signatures Table" tabindex="0"></div>
 
                                     <div id="source-code-view" style="display:none;flex:1;min-height:0;flex-direction:column;">
                                         <div style="padding:var(--space-xs) var(--space-md);border-bottom:1px solid var(--color-rule);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-xs);background:var(--color-paper-2);">
@@ -2145,16 +2272,17 @@
                                     </div>
                                     <input id="merge-results-search" class="input" style="width:210px;height:32px;" type="text" placeholder="Filter merge results…" oninput="renderMergeResultsTable()" aria-label="Filter merge results">
                                 </div>
-                                <div class="table-wrap" style="max-height:420px;">
-                                    <table class="data-table mobile-cards report-table">
+                                <div class="table-wrap" style="max-height:420px;" role="region" aria-labelledby="merge-results-caption" tabindex="0">
+                                    <table id="merge-results-table" class="data-table mobile-cards report-table">
+                                        <caption id="merge-results-caption" class="sr-only">Merge Results and Itemized Audit</caption>
                                         <thead>
                                             <tr>
-                                                <th>File</th>
-                                                <th>Status</th>
-                                                <th>Markers</th>
-                                                <th>Size Delta</th>
-                                                <th>Archetypes</th>
-                                                <th>Modifications</th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="merge-results-table" command="--sort"><span>File</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="merge-results-table" command="--sort"><span>Status</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col" class="num" data-type="number"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="merge-results-table" command="--sort"><span>Markers</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col" class="num" data-type="number"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="merge-results-table" command="--sort"><span>Size Delta</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="merge-results-table" command="--sort"><span>Archetypes</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="merge-results-table" command="--sort"><span>Modifications</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
                                             </tr>
                                         </thead>
                                         <tbody id="merge-results-body"></tbody>
@@ -2239,20 +2367,21 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="table-wrap" style="max-height:480px;">
-                                    <table class="data-table mobile-cards report-table">
+                                <div class="table-wrap" style="max-height:480px;" role="region" aria-labelledby="report-audit-caption" tabindex="0">
+                                    <table id="report-audit-table" class="data-table mobile-cards report-table">
+                                        <caption id="report-audit-caption" class="sr-only">Consolidated Member Audit</caption>
                                         <thead>
                                             <tr>
-                                                <th>File</th>
-                                                <th>Class</th>
-                                                <th>Type</th>
-                                                <th>Member</th>
-                                                <th>Data Type</th>
-                                                <th>Modifiers</th>
-                                                <th>Old</th>
-                                                <th>New</th>
-                                                <th>Merged</th>
-                                                <th>Status</th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>File</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Class</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Type</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Member</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Data Type</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Modifiers</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col" data-type="number"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Old</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col" data-type="number"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>New</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col" data-type="number"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Merged</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
+                                                <th scope="col"><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="report-audit-table" command="--sort"><span>Status</span><svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg></button></th>
                                             </tr>
                                         </thead>
                                         <tbody id="report-table-body"></tbody>
@@ -2499,9 +2628,10 @@
                                             </div>
                                         </div>
 
-                                        <div class="table-wrap" style="max-height:300px;border:1px solid var(--color-rule);border-radius:var(--radius-md);">
+                                        <div class="table-wrap" style="max-height:300px;border:1px solid var(--color-rule);border-radius:var(--radius-md);" role="region" aria-label="Configured Archetype Classification Rules" tabindex="0">
                                             <table class="data-table mobile-cards">
-                                                <thead><tr><th>On</th><th>Badge</th><th>Target</th><th>Match / Pattern</th><th>Label</th><th>Category</th><th>Actions</th></tr></thead>
+                                                <caption class="sr-only">Configured Archetype Classification Rules</caption>
+                                                <thead><tr><th scope="col">On</th><th scope="col">Badge</th><th scope="col">Target</th><th scope="col">Match / Pattern</th><th scope="col">Label</th><th scope="col">Category</th><th scope="col" class="num">Actions</th></tr></thead>
                                                 <tbody id="archetype-rules-body"></tbody>
                                             </table>
                                         </div>
@@ -2541,9 +2671,10 @@
                                             </div>
                                         </div>
 
-                                        <div class="table-wrap" style="max-height:240px;border:1px solid var(--color-rule);border-radius:var(--radius-md);">
+                                        <div class="table-wrap" style="max-height:240px;border:1px solid var(--color-rule);border-radius:var(--radius-md);" role="region" aria-label="Active Merger Policy Rules" tabindex="0">
                                             <table class="data-table mobile-cards">
-                                                <thead><tr><th>On</th><th>Archetype</th><th>Merger Action</th><th>Description</th><th>Actions</th></tr></thead>
+                                                <caption class="sr-only">Active Merger Policy Rules</caption>
+                                                <thead><tr><th scope="col">On</th><th scope="col">Archetype</th><th scope="col">Merger Action</th><th scope="col">Description</th><th scope="col" class="num">Actions</th></tr></thead>
                                                 <tbody id="archetype-merger-rules-body"></tbody>
                                             </table>
                                         </div>
@@ -2643,6 +2774,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Screen-reader table sort status -->
+    <div id="table-sort-status" class="sr-only" role="status"></div>
 
     <!-- Stacked Toast Container -->
     <div id="toast-container" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
@@ -3331,9 +3465,18 @@
                     return;
                 }
 
+                const tableId = activeSubTab === 'methods' ? 'ast-methods-table' : 'ast-attributes-table';
                 const table = document.createElement('table');
+                table.id = tableId;
                 table.className = 'data-table mobile-cards';
-                table.innerHTML = `<thead><tr><th>Method &amp; Classification</th><th>Return</th><th>Modifiers</th><th>Policy</th><th>Params</th><th></th></tr></thead><tbody></tbody>`;
+                table.innerHTML = `<caption class="sr-only">${activeSubTab === 'methods' ? 'AST Method Signatures' : 'AST Field Attributes'}</caption>${buildSortableHeadHtml(tableId, [
+                    { label: 'Method & Classification', sortable: true },
+                    { label: 'Return', sortable: true },
+                    { label: 'Modifiers', sortable: true },
+                    { label: 'Policy', sortable: true },
+                    { label: 'Params', sortable: true, num: true, type: 'number' },
+                    { label: 'Actions', sortable: false, num: true }
+                ])}<tbody></tbody>`;
                 const tbody = table.querySelector('tbody');
 
                 items.forEach((m, idx) => {
@@ -3342,30 +3485,32 @@
                     tr.style.setProperty('--row-delay', `${Math.min(idx, 7) * 30}ms`);
 
                     const archHtml = m.archetypeBadge
-                        ? `<span class="badge" style="color:${m.archetypeColor};border-color:${m.archetypeColor}55;background:${m.archetypeColor}18;" title="${escapeHTML(m.archetypeLabel)}">${escapeHTML(m.archetypeBadge)}</span> `
+                        ? `<span class="badge" style="color:${m.archetypeColor};border-color:${m.archetypeColor}55;background:${m.archetypeColor}18;" title="${escapeHTML(m.archetypeLabel)}">${escapeHTML(m.archetypeBadge)}</span>`
                         : '';
                     const mcHtml = m.isMastercraft
-                        ? `<span class="badge badge-sky" title="Mastercraft: ${escapeHTML(m.mastercraftReason)}">Mastercraft</span> `
+                        ? `<span class="badge badge-sky" title="Mastercraft: ${escapeHTML(m.mastercraftReason)}">Mastercraft</span>`
                         : '';
                     const stubHtml = m.isStub
-                        ? `<span class="badge badge-amber" title="Stub (${escapeHTML(m.stubReason)})">Stub</span> `
+                        ? `<span class="badge badge-amber" title="Stub (${escapeHTML(m.stubReason)})">Stub</span>`
                         : '';
+                    const tagList = [archHtml, mcHtml, stubHtml].filter(Boolean).join('');
+                    const tagWrap = tagList ? `<span class="badge-stack">${tagList}</span>` : '';
                     const modsHtml = m.mods.map(renderModifierBadge).join(' ') || '—';
                     const policyHtml = m.mergerAction ? `<span class="badge">${escapeHTML(m.mergerAction)}</span>` : '—';
 
                     tr.innerHTML = `
-                        <td data-label="Method">${archHtml}${mcHtml}${stubHtml}<strong style="color:var(--text-primary);">${escapeHTML(m.name)}</strong><span style="color:var(--sky);">${escapeHTML(m.params)}</span></td>
-                        <td data-label="Return" style="color:var(--accent);">${escapeHTML(m.ret)}</td>
+                        <td data-label="Method" data-value="${escapeHTML(m.name)}">${tagWrap}<span class="cell-ident">${escapeHTML(m.name)}</span><span class="cell-sig-params">${escapeHTML(m.params)}</span></td>
+                        <td data-label="Return"><span class="cell-type">${escapeHTML(m.ret)}</span></td>
                         <td data-label="Modifiers">${modsHtml}</td>
                         <td data-label="Policy">${policyHtml}</td>
-                        <td data-label="Params"><span class="badge">${escapeHTML(m.paramCount)}</span></td>
-                        <td data-label="Copy" style="text-align:right;"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" title="Copy signature">Copy</button></td>
+                        <td data-label="Params" class="num" data-value="${escapeHTML(m.paramCount)}"><span class="badge">${escapeHTML(m.paramCount)}</span></td>
+                        <td data-label="Actions" class="num"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" title="Copy signature">Copy</button></td>
                     `;
                     tr.querySelector('.copy-sig-btn').dataset.copy = `${m.name}${m.params}`;
                     tbody.appendChild(tr);
                 });
-                area.textContent = '';
-                area.appendChild(table);
+                area.replaceChildren(table);
+                initSortableTable(table);
             } else {
                 let items = fileData.attributes;
                 if (currentModifierFilter !== 'all') items = items.filter(a => a.mods.includes(currentModifierFilter));
@@ -3376,9 +3521,17 @@
                     return;
                 }
 
+                const tableId = 'ast-attributes-table';
                 const table = document.createElement('table');
+                table.id = tableId;
                 table.className = 'data-table mobile-cards';
-                table.innerHTML = `<thead><tr><th>Field</th><th>Data Type</th><th>Modifiers</th><th>Initializer</th><th></th></tr></thead><tbody></tbody>`;
+                table.innerHTML = `<caption class="sr-only">AST Field Attributes</caption>${buildSortableHeadHtml(tableId, [
+                    { label: 'Field', sortable: true },
+                    { label: 'Data Type', sortable: true },
+                    { label: 'Modifiers', sortable: true },
+                    { label: 'Initializer', sortable: true },
+                    { label: 'Actions', sortable: false, num: true }
+                ])}<tbody></tbody>`;
                 const tbody = table.querySelector('tbody');
 
                 items.forEach((a, idx) => {
@@ -3387,18 +3540,86 @@
                     tr.style.setProperty('--row-delay', `${Math.min(idx, 7) * 30}ms`);
                     const modsHtml = a.mods.map(renderModifierBadge).join(' ') || '—';
                     tr.innerHTML = `
-                        <td data-label="Field"><strong style="color:var(--text-primary);">${escapeHTML(a.name)}</strong></td>
-                        <td data-label="Type" style="color:var(--accent);">${escapeHTML(a.type)}</td>
+                        <td data-label="Field"><span class="cell-ident">${escapeHTML(a.name)}</span></td>
+                        <td data-label="Type"><span class="cell-type">${escapeHTML(a.type)}</span></td>
                         <td data-label="Modifiers">${modsHtml}</td>
-                        <td data-label="Initializer" style="color:var(--amber);">${escapeHTML(a.init)}</td>
-                        <td data-label="Copy" style="text-align:right;"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" title="Copy field name">Copy</button></td>
+                        <td data-label="Initializer"><span class="cell-init">${escapeHTML(a.init)}</span></td>
+                        <td data-label="Actions" class="num"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" title="Copy field name">Copy</button></td>
                     `;
                     tr.querySelector('.copy-sig-btn').dataset.copy = a.name;
                     tbody.appendChild(tr);
                 });
-                area.textContent = '';
-                area.appendChild(table);
+                area.replaceChildren(table);
+                initSortableTable(table);
             }
+        }
+
+        const TABLE_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+        const SORT_CHEVRON_SVG = '<svg class="th-sort-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg>';
+
+        function buildSortableHeadHtml(tableId, cols) {
+            return `<thead><tr>${cols.map(c => {
+                if (!c.sortable) return `<th scope="col"${c.num ? ' class="num"' : ''}>${escapeHTML(c.label)}</th>`;
+                const attrs = ['scope="col"', c.num ? 'class="num"' : '', c.type ? `data-type="${c.type}"` : ''].filter(Boolean).join(' ');
+                return `<th ${attrs}><button type="button" class="th-sort-btn" aria-description="Sortable" commandfor="${tableId}" command="--sort"><span>${escapeHTML(c.label)}</span>${SORT_CHEVRON_SVG}</button></th>`;
+            }).join('')}</tr></thead>`;
+        }
+
+        function sortTableByButton(table, button) {
+            const th = button?.closest('th');
+            const tbody = table?.tBodies?.[0];
+            if (!th || !tbody) return;
+            const direction = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+            for (const header of table.tHead.rows[0].cells) header.removeAttribute('aria-sort');
+            th.setAttribute('aria-sort', direction);
+
+            const colIdx = th.cellIndex;
+            const isNum = th.dataset.type === 'number';
+            const factor = direction === 'ascending' ? 1 : -1;
+            const allRows = [...tbody.rows];
+            const sortableRows = allRows.filter(r => !r.hasAttribute('data-static-row'));
+            const staticRows = allRows.filter(r => r.hasAttribute('data-static-row'));
+            if (sortableRows.length === 0) return;
+
+            const vals = new Map();
+            for (const row of sortableRows) {
+                const cell = row.cells[colIdx];
+                const raw = cell?.dataset.value ?? cell?.textContent.trim() ?? '';
+                vals.set(row, isNum ? (parseFloat(raw) || 0) : raw);
+            }
+            sortableRows.sort((a, b) => {
+                const va = vals.get(a);
+                const vb = vals.get(b);
+                return factor * (isNum ? (va - vb) : TABLE_COLLATOR.compare(va, vb));
+            });
+
+            const move = typeof tbody.moveBefore === 'function' ? (r) => tbody.moveBefore(r, null) : (r) => tbody.appendChild(r);
+            for (const row of sortableRows) move(row);
+            for (const row of staticRows) move(row);
+
+            const statusEl = document.getElementById('table-sort-status');
+            if (statusEl) statusEl.textContent = `Sorted by ${button.textContent.trim()}, ${direction}, ${sortableRows.length} rows`;
+        }
+
+        function initSortableTable(table) {
+            if (!table || table.dataset.sortInit === '1') return;
+            table.dataset.sortInit = '1';
+            if ('commandForElement' in HTMLButtonElement.prototype) {
+                table.addEventListener('command', (e) => {
+                    if (e.command === '--sort' && e.source) sortTableByButton(table, e.source);
+                });
+            } else {
+                table.tHead?.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[command="--sort"]');
+                    if (btn) sortTableByButton(table, btn);
+                });
+            }
+        }
+
+        function clearTableSortState(tableId) {
+            const tbl = document.getElementById(tableId);
+            if (!tbl?.tHead?.rows[0]) return;
+            for (const h of tbl.tHead.rows[0].cells) h.removeAttribute('aria-sort');
         }
 
         // Delegated click handler for XSS-safe data-copy buttons
@@ -3808,22 +4029,28 @@
 
             const q = (document.getElementById('merge-results-search')?.value || '').toLowerCase().trim();
             const filtered = results.filter(r => !q || `${r.file} ${r.class} ${r.status} ${r.modifications_detail}`.toLowerCase().includes(q));
-            tbody.textContent = '';
+            clearTableSortState('merge-results-table');
+            tbody.replaceChildren();
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="td-empty-note">No matching merge results. <button type="button" class="btn btn-sm" onclick="fillInput('merge-results-search','');renderMergeResultsTable()">Clear</button></td></tr>`;
+                tbody.innerHTML = `<tr data-static-row="1"><td colspan="6" class="td-empty-note">No matching merge results. <button type="button" class="btn btn-sm" onclick="fillInput('merge-results-search','');renderMergeResultsTable()">Clear</button></td></tr>`;
                 return;
             }
             filtered.forEach(r => {
                 const tr = document.createElement('tr');
                 const isMerged = (r.status || '').toUpperCase() === 'MERGED';
                 const delta = parseInt(r.size_change_bytes || '0', 10);
+                const applied = parseInt(r.markers_applied || '0', 10);
+                const found = parseInt(r.markers_found || '0', 10);
+                const fileShort = (r.file || '').split('/').pop();
+                const archText = r.archetype_summary || '—';
+                const modText = r.modifications_detail || 'No modifications';
                 tr.innerHTML = `
-                    <td data-label="File"><strong>${escapeHTML((r.file || '').split('/').pop())}</strong></td>
+                    <td data-label="File" title="${escapeHTML(r.file || '')}"><span class="cell-ident">${escapeHTML(fileShort)}</span></td>
                     <td data-label="Status"><span class="badge ${isMerged ? 'badge-emerald' : 'badge-sky'}">${escapeHTML(r.status || 'COPIED')}</span></td>
-                    <td data-label="Markers"><span class="badge">${escapeHTML(r.markers_applied || '0')} / ${escapeHTML(r.markers_found || '0')}</span></td>
-                    <td data-label="Size Delta">${delta >= 0 ? '+' : ''}${delta} B</td>
-                    <td data-label="Archetypes">${escapeHTML(r.archetype_summary || '—')}</td>
-                    <td data-label="Modifications">${escapeHTML(r.modifications_detail || 'No modifications')}</td>
+                    <td data-label="Markers" class="num" data-value="${applied}"><span class="badge">${escapeHTML(String(applied))} / ${escapeHTML(String(found))}</span></td>
+                    <td data-label="Size Delta" class="num" data-value="${delta}">${delta >= 0 ? '+' : ''}${delta} B</td>
+                    <td data-label="Archetypes" title="${escapeHTML(archText)}">${escapeHTML(archText)}</td>
+                    <td data-label="Modifications" title="${escapeHTML(modText)}">${escapeHTML(modText)}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -3849,9 +4076,10 @@
             const q = (document.getElementById('report-filter')?.value || '').toLowerCase().trim();
             const sf = (document.getElementById('report-status-filter')?.value || '').toUpperCase().trim();
             const filtered = activeReportData.filter(r => (!sf || (r.status || '').toUpperCase() === sf) && (!q || `${r.file} ${r.class} ${r.member_name} ${r.type}`.toLowerCase().includes(q)));
-            tbody.textContent = '';
+            clearTableSortState('report-audit-table');
+            tbody.replaceChildren();
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="td-empty-note">No matching rows. <button type="button" class="btn btn-sm" onclick="fillInput('report-filter','');document.getElementById('report-status-filter').value='';filterReportTable()">Clear Filters</button></td></tr>`;
+                tbody.innerHTML = `<tr data-static-row="1"><td colspan="10" class="td-empty-note">No matching rows. <button type="button" class="btn btn-sm" onclick="fillInput('report-filter','');document.getElementById('report-status-filter').value='';filterReportTable()">Clear Filters</button></td></tr>`;
                 return;
             }
             const visibleSlice = filtered.slice(0, reportRenderLimit);
@@ -3860,22 +4088,31 @@
                 const tr = document.createElement('tr');
                 const st = (r.status || '').toUpperCase();
                 const cls = st === 'NEWLY_ADDED' ? 'badge-emerald' : st.includes('MODIFIED') ? 'badge-amber' : st === 'REMOVED' ? 'badge-rose' : '';
+                const fileShort = (r.file || '').split('/').pop();
+                const clsName = r.class || '';
+                const memName = r.member_name || '';
+                const memType = r.type || '';
+                const mods = r.modifiers || '—';
+                const inOld = r.in_old_version === 'YES';
+                const inNew = r.in_new_version === 'YES';
+                const inMerged = r.in_merged_output === 'YES';
                 tr.innerHTML = `
-                    <td data-label="File">${escapeHTML((r.file || '').split('/').pop())}</td>
-                    <td data-label="Class">${escapeHTML(r.class || '')}</td>
+                    <td data-label="File" title="${escapeHTML(r.file || '')}">${escapeHTML(fileShort)}</td>
+                    <td data-label="Class" title="${escapeHTML(clsName)}">${escapeHTML(clsName)}</td>
                     <td data-label="Type"><span class="badge">${escapeHTML(r.member_type || '')}</span></td>
-                    <td data-label="Member"><strong>${escapeHTML(r.member_name || '')}</strong></td>
-                    <td data-label="Data Type" style="color:var(--accent);">${escapeHTML(r.type || '')}</td>
-                    <td data-label="Modifiers">${escapeHTML(r.modifiers || '—')}</td>
-                    <td data-label="Old">${r.in_old_version === 'YES' ? '✓' : '·'}</td>
-                    <td data-label="New">${r.in_new_version === 'YES' ? '✓' : '·'}</td>
-                    <td data-label="Merged">${r.in_merged_output === 'YES' ? '✓' : '·'}</td>
+                    <td data-label="Member" title="${escapeHTML(memName)}"><span class="cell-ident">${escapeHTML(memName)}</span></td>
+                    <td data-label="Data Type" title="${escapeHTML(memType)}"><span class="cell-type">${escapeHTML(memType)}</span></td>
+                    <td data-label="Modifiers" title="${escapeHTML(mods)}">${escapeHTML(mods)}</td>
+                    <td data-label="Old" data-value="${inOld ? 1 : 0}"><span class="cell-check ${inOld ? 'yes' : 'no'}" aria-label="${inOld ? 'Yes' : 'No'}">${inOld ? '✓' : '·'}</span></td>
+                    <td data-label="New" data-value="${inNew ? 1 : 0}"><span class="cell-check ${inNew ? 'yes' : 'no'}" aria-label="${inNew ? 'Yes' : 'No'}">${inNew ? '✓' : '·'}</span></td>
+                    <td data-label="Merged" data-value="${inMerged ? 1 : 0}"><span class="cell-check ${inMerged ? 'yes' : 'no'}" aria-label="${inMerged ? 'Yes' : 'No'}">${inMerged ? '✓' : '·'}</span></td>
                     <td data-label="Status"><span class="badge ${cls}">${escapeHTML(st)}</span></td>
                 `;
                 frag.appendChild(tr);
             });
             if (filtered.length > reportRenderLimit) {
                 const moreTr = document.createElement('tr');
+                moreTr.setAttribute('data-static-row', '1');
                 const moreTd = document.createElement('td');
                 moreTd.colSpan = 10;
                 moreTd.className = 'td-empty-note';
@@ -4508,6 +4745,7 @@
                     tdOn.setAttribute('data-label', 'On');
                     const chk = document.createElement('input');
                     chk.type = 'checkbox';
+                    chk.className = 'table-check-input';
                     chk.id = `mr-enable-${idx}`;
                     chk.name = `mr-enable-${idx}`;
                     chk.checked = isOn;
@@ -4550,7 +4788,7 @@
 
                     const tdActions = document.createElement('td');
                     tdActions.setAttribute('data-label', 'Actions');
-                    tdActions.style.whiteSpace = 'nowrap';
+                    tdActions.className = 'num';
                     const editBtn = document.createElement('button');
                     editBtn.type = 'button';
                     editBtn.className = 'btn btn-sm btn-edit-gap';
@@ -4588,6 +4826,7 @@
                     tdOn.setAttribute('data-label', 'On');
                     const chk = document.createElement('input');
                     chk.type = 'checkbox';
+                    chk.className = 'table-check-input';
                     chk.id = `ar-enable-${idx}`;
                     chk.name = `ar-enable-${idx}`;
                     chk.checked = isOn;
@@ -4621,7 +4860,7 @@
 
                     const tdActions = document.createElement('td');
                     tdActions.setAttribute('data-label', 'Actions');
-                    tdActions.style.whiteSpace = 'nowrap';
+                    tdActions.className = 'num';
                     const editBtn = document.createElement('button');
                     editBtn.type = 'button';
                     editBtn.className = 'btn btn-sm btn-edit-gap';
@@ -4845,6 +5084,8 @@
             fetchRealConfig();
             loadArchetypesInfo();
             updateMarkerPreview();
+            initSortableTable(document.getElementById('merge-results-table'));
+            initSortableTable(document.getElementById('report-audit-table'));
             logToTerminal('[INIT] JDK Compiler Tree API ready. Waiting for workspace command.', 'ok');
             requestAnimationFrame(() => updateNavIndicator());
         });
