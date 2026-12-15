@@ -1,5 +1,6 @@
 package com.javalens;
 
+import com.javalens.cli.CliTheme;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -641,32 +642,45 @@ public class Config {
     }
 
     private static void printHelp() {
-        System.out.println("JavaLens AST Tools");
-        System.out.println("Usage (Legacy):");
-        System.out.println("  java -jar javalens.jar <source-folder> [output-dir] [threads]");
+        CliTheme.printBanner(DEFAULT_CONF_FILE, "bancs", Runtime.getRuntime().availableProcessors(), "// START_MERGE .. // END_MERGE");
+        System.out.println("\n  " + CliTheme.bold(CliTheme.CREAM, "USAGE"));
+        System.out.println("    " + CliTheme.c(CliTheme.SKY, "java -jar javalens.jar") + " " + CliTheme.c(CliTheme.AMBER, "[options]"));
+        System.out.println("    " + CliTheme.c(CliTheme.SKY, "./run.sh") + " " + CliTheme.c(CliTheme.AMBER, "-m <mode> [options]") + CliTheme.c(CliTheme.MUTED, "    (or: java -jar javalens.jar <src> [out] [threads])"));
+
+        printHelpSection("EXECUTION MODES");
+        printHelpFlag("-m, --mode <mode>",        "analyze | compare | merge | interactive | server | report (default: analyze)");
+        printHelpFlag("-i, --interactive",        "Launch interactive Foundry terminal workbench");
+        printHelpFlag("-p, --port <num>",         "Web GUI workbench server port (default: 8080)");
+
+        printHelpSection("PATHS & PARALLELISM");
+        printHelpFlag("-s, --source <path>",      "Source folder to scan (analyze mode)");
+        printHelpFlag("-e, --existing <path>",    "Baseline Java folder/file (also -o, --old)");
+        printHelpFlag("-g, --generated <path>",   "Generated Java folder/file (also -n, --new)");
+        printHelpFlag("-d, --output-dir <path>",  "Output directory for run artifacts (default: java_analysis_output)");
+        printHelpFlag("-t, --threads <num>",      "Parallel parser worker threads (default: available cores)");
+
+        printHelpSection("MERGE & ARCHETYPE RULES");
+        printHelpFlag("--start-marker <str>",     "Start marker for merge blocks (default: // START_MERGE)");
+        printHelpFlag("--end-marker <str>",       "End marker for merge blocks (default: // END_MERGE)");
+        printHelpFlag("--archetype-preset <id>",  "Archetype preset: bancs | spring | ddd (default: bancs)");
+        printHelpFlag("--archetype-rules <arg>",  "Custom archetype rules JSON or file path");
+        printHelpFlag("--merger-rules <arg>",     "Custom merger policy rules JSON or file path");
+        printHelpFlag("--pojo-accessors <bool>",  "Classify get*/set*/is*/has* as POJO accessors");
+        printHelpFlag("--pojo-patterns <csv>",    "Comma-separated custom POJO accessor wildcard patterns");
+
+        printHelpSection("CONFIGURATION & HELP");
+        printHelpFlag("-c, --config <path>",      "Config .conf/.properties path (default: javalens.conf)");
+        printHelpFlag("--save-config [path]",     "Persist active runtime settings to .conf and exit");
+        printHelpFlag("-h, --help",               "Display this help reference");
         System.out.println();
-        System.out.println("Usage (Enhanced CLI):");
-        System.out.println("  java -jar javalens.jar [options]");
-        System.out.println();
-        System.out.println("Options:");
-        System.out.println("  -m, --mode <analyze|compare|merge|interactive|server|report>   Execution mode (default: analyze)");
-        System.out.println("  -i, --interactive                                Start interactive console wizard");
-        System.out.println("  -s, --source <path>                             Source folder for analysis (analyze mode)");
-        System.out.println("  -e, --existing, -o, --old <path>                Path to existing Java files (baseline folder or file)");
-        System.out.println("  -g, --generated, -n, --new <path>               Path to newly generated Java files (with extra attributes/functions)");
-        System.out.println("  --start-marker <string>                         Start marker for merging (default: // START_MERGE)");
-        System.out.println("  --end-marker <string>                           End marker for merging (default: // END_MERGE)");
-        System.out.println("  -d, --output-dir <path>                         Base directory for output report files (default: java_analysis_output)");
-        System.out.println("  -t, --threads <num>                             Number of parallel threads (default: available cores)");
-        System.out.println("  -p, --port <num>                                Web server port (default: 8080)");
-        System.out.println("  -c, --config <path>                             Path to .conf or properties config file (default: javalens.conf)");
-        System.out.println("  --archetype-preset <name>                       Archetype preset (bancs, spring, ddd; default: bancs)");
-        System.out.println("  --archetype-rules <json|file>                   Custom class/method archetype rules JSON or file");
-        System.out.println("  --merger-rules <json|file>                      Custom archetype merger rules JSON or file");
-        System.out.println("  --pojo-accessors <true|false>                   Treat get*/set*/is*/has* as POJO accessors");
-        System.out.println("  --pojo-patterns <csv>                           Custom POJO method wildcard patterns");
-        System.out.println("  --save-config [path]                            Write current runtime configuration to .conf file and exit");
-        System.out.println("  -h, --help                                      Show this help message");
+    }
+
+    private static void printHelpSection(String title) {
+        System.out.println("\n  " + CliTheme.bold(CliTheme.AMBER, title));
+    }
+
+    private static void printHelpFlag(String flag, String desc) {
+        System.out.println("    " + CliTheme.padRight(CliTheme.c(CliTheme.COPPER, flag), 26) + CliTheme.c(CliTheme.CREAM, desc));
     }
 
     // Getters

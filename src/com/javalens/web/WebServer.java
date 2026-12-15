@@ -2,6 +2,7 @@ package com.javalens.web;
 
 import com.javalens.Config;
 import com.javalens.JavaAnalyzer;
+import com.javalens.cli.CliTheme;
 import com.javalens.engine.CompareEngine;
 import com.javalens.engine.MergeEngine;
 import com.javalens.engine.ReportGenerator;
@@ -65,10 +66,11 @@ public class WebServer {
         int poolSize = Math.max(4, Math.min(16, Runtime.getRuntime().availableProcessors() * 2));
         server.setExecutor(Executors.newFixedThreadPool(poolSize));
         server.start();
-        System.out.println("=================================================");
-        System.out.println("  JavaLens Web GUI server active!");
-        System.out.println("  Open: http://localhost:" + port);
-        System.out.println("=================================================");
+        java.util.LinkedHashMap<String, String> info = new java.util.LinkedHashMap<>();
+        info.put("Workbench URL", CliTheme.bold(CliTheme.SKY, "http://localhost:" + port));
+        info.put("Worker Pool", CliTheme.c(CliTheme.CREAM, poolSize + " threads"));
+        info.put("Status", CliTheme.bold(CliTheme.OK, "LISTENING"));
+        CliTheme.printCard("JavaLens Web Workbench Active", info);
     }
 
     private static class StaticHandler implements HttpHandler {

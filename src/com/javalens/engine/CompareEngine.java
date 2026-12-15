@@ -1,6 +1,7 @@
 package com.javalens.engine;
 
 import com.javalens.Config;
+import com.javalens.cli.CliTheme;
 import com.javalens.model.AttributeModel;
 import com.javalens.model.JavaModel;
 import com.javalens.model.MethodModel;
@@ -47,10 +48,10 @@ public class CompareEngine {
             System.exit(1);
         }
 
-        System.out.println("Starting Java Comparison...");
-        System.out.println("  Existing Java files  : " + existingPath);
-        System.out.println("  Generated Java files : " + generatedPath);
-        System.out.println("  Output run folder    : " + outputDir);
+        CliTheme.printSection("SEMANTIC VERSION COMPARISON", "Comparing AST Attributes & Method Signatures Across Versions");
+        CliTheme.kv("Baseline (v1)", CliTheme.c(CliTheme.MUTED, existingPath.toString()));
+        CliTheme.kv("Generated (v2)", CliTheme.c(CliTheme.SKY, generatedPath.toString()));
+        CliTheme.kv("Output Run", CliTheme.c(CliTheme.CREAM, outputDir.toString()));
         System.out.println();
 
         Path attrCsv = outputDir.resolve("comparison_attributes.csv");
@@ -85,15 +86,17 @@ public class CompareEngine {
         methWriter.join();
 
         long elapsed = System.currentTimeMillis() - startMs;
-        System.out.printf("%nComparison completed in %.1fs%n", elapsed / 1000.0);
-        System.out.println("  Attributes Comparison CSV : " + attrCsv.toAbsolutePath());
-        System.out.println("  Methods Comparison CSV    : " + methCsv.toAbsolutePath());
+        Map<String, String> doneCard = new LinkedHashMap<>();
+        doneCard.put("Duration", CliTheme.bold(CliTheme.OK, String.format("%.2fs", elapsed / 1000.0)));
+        doneCard.put("Attributes Delta", CliTheme.c(CliTheme.SKY, attrCsv.toAbsolutePath().toString()));
+        doneCard.put("Methods Delta", CliTheme.c(CliTheme.SKY, methCsv.toAbsolutePath().toString()));
         if (!errLog.isEmpty()) {
             Files.write(errorLog, errLog);
-            System.out.println("  Errors encountered        : " + errLog.size() + " — see " + errorLog.toAbsolutePath());
+            doneCard.put("Compare Errors", CliTheme.bold(CliTheme.ERR, errLog.size() + " (" + errorLog.toAbsolutePath() + ")"));
         } else {
-            System.out.println("  Errors encountered        : 0");
+            doneCard.put("Compare Errors", CliTheme.c(CliTheme.OK, "0"));
         }
+        CliTheme.printCard("Comparison Completed", doneCard);
 
         // Write report data js for serverless UI
         String runFolderName = outputDir.getFileName().toString();
@@ -126,9 +129,8 @@ public class CompareEngine {
             return;
         }
 
-        System.out.println("Found " + oldFiles.size() + " files in old version, " + newFiles.size() + " in new version.");
-        System.out.println("Total unique Java files to compare: " + total);
-        System.out.println("Using " + threads + " parallel threads.");
+        CliTheme.info("Files indexed: " + CliTheme.bold(CliTheme.CREAM, String.valueOf(oldFiles.size())) + " baseline, "
+                + CliTheme.bold(CliTheme.CREAM, String.valueOf(newFiles.size())) + " generated (" + total + " unique, " + threads + " threads)");
         System.out.println();
 
         ExecutorService pool = Executors.newFixedThreadPool(threads);
@@ -161,26 +163,7 @@ public class CompareEngine {
 
                 int n = done.incrementAndGet();
                 if (n % 500 == 0 || n == total) {
-                    double pct = n * 100.0 / total;
-                    long ms = System.currentTimeMillis() - startMs;
-                    double rate = n / (ms / 1000.0);
-                    double eta = rate > 0 ? (total - n) / rate : 0;
-                    
-                    int width = 30;
-                    int progress = (int) ((double) n / total * width);
-                    StringBuilder sb = new StringBuilder("\r  Compare Progress: \u001B[36m[");
-                    for (int k = 0; k < width; k++) {
-                        if (k < progress) sb.append("█");
-                        else sb.append("░");
-                    }
-                    sb.append("]\u001B[0m ");
-                    sb.append(String.format("%.1f%%", pct));
-                    if (n == total) {
-                        sb.append(" | \u001B[32mCOMPLETE\u001B[0m                 \n");
-                    } else {
-                        sb.append(String.format(" | %.0f files/s | ETA %.0fs", rate, eta));
-                    }
-                    System.out.print(sb.toString());
+                    CliTheme.printProgress("Compare AST", n, total, startMs);
                 }
                 return null;
             }));

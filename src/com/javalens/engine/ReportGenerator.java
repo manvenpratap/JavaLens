@@ -2,6 +2,7 @@ package com.javalens.engine;
 
 import com.javalens.Config;
 import com.javalens.JavaAnalyzer;
+import com.javalens.cli.CliTheme;
 import com.javalens.model.AttributeModel;
 import com.javalens.model.JavaModel;
 import com.javalens.model.MethodModel;
@@ -84,28 +85,25 @@ public class ReportGenerator {
         Path runFolder = config.createRunFolder();
         String runFolderName = runFolder.getFileName().toString();
 
-        System.out.println("╔══════════════════════════════════════════════════╗");
-        System.out.println("║   JavaLens Unified Report Generation Pipeline   ║");
-        System.out.println("╚══════════════════════════════════════════════════╝");
-        System.out.println();
+        CliTheme.printSection("UNIFIED REPORT PIPELINE", "Analyze -> Compare -> Merge -> CSV & Telemetry Summary");
 
         // ── Step 1: Parse existing version (baseline) ────────────────────────────
-        System.out.println("▸ Step 1/5: Analyzing existing Java files (baseline)...");
+        CliTheme.step(1, 5, "Analyzing existing Java files (baseline)...");
         Map<String, JavaModel> oldModels = parseAllFiles(existingPath);
-        System.out.println("  Found " + oldModels.size() + " Java file(s) in existing version.");
+        CliTheme.info("Indexed " + oldModels.size() + " baseline file(s).");
 
         // ── Step 2: Parse newly generated version ────────────────────────────────
-        System.out.println("▸ Step 2/5: Analyzing newly generated Java files (with extra attributes & functions)...");
+        CliTheme.step(2, 5, "Analyzing generated Java files (v2)...");
         Map<String, JavaModel> newModels = parseAllFiles(generatedPath);
-        System.out.println("  Found " + newModels.size() + " Java file(s) in newly generated version.");
+        CliTheme.info("Indexed " + newModels.size() + " generated file(s).");
 
         // ── Step 3: Write comparison CSVs ────────────────────────────────────────
-        System.out.println("▸ Step 3/5: Comparing existing vs newly generated versions...");
+        CliTheme.step(3, 5, "Computing semantic comparison deltas...");
         writeComparisonCsvs(runFolder, oldModels, newModels);
-        System.out.println("  Comparison CSVs written.");
+        CliTheme.info("Comparison CSVs written.");
 
         // ── Step 4: Execute merge ───────────────────────────────────────────
-        System.out.println("▸ Step 4/5: Merging newly generated code into existing Java files...");
+        CliTheme.step(4, 5, "Merging generated code into baseline files...");
         Path mergedFolder = runFolder.resolve("merged");
         Files.createDirectories(mergedFolder);
         Config mergeConfig = new Config();
@@ -116,13 +114,12 @@ public class ReportGenerator {
         mergeConfig.setEndMarker(config.getEndMarker());
         List<MergeEngine.MergeResult> mergeResults = MergeEngine.execute(mergeConfig);
         int mergedCount = (int) mergeResults.stream().filter(r -> "MERGED".equals(r.status)).count();
-        System.out.println("  " + mergedCount + " file(s) merged, " +
-                          (mergeResults.size() - mergedCount) + " copied/preserved/added.");
+        CliTheme.info(mergedCount + " file(s) merged, " + (mergeResults.size() - mergedCount) + " copied/preserved/added.");
 
         // ── Step 5: Re-parse merged output & generate report ───────────────
-        System.out.println("▸ Step 5/5: Re-analyzing merged output & generating CSV reports...");
+        CliTheme.step(5, 5, "Re-analyzing merged output & writing CSV reports...");
         Map<String, JavaModel> mergedModels = parseAllFiles(mergedFolder);
-        System.out.println("  Found " + mergedModels.size() + " Java file(s) in merged output.");
+        CliTheme.info("Indexed " + mergedModels.size() + " merged output file(s).");
 
         // Write analysis CSVs from merged output
         writeAnalysisCsvs(runFolder, mergedModels);
@@ -166,18 +163,20 @@ public class ReportGenerator {
         // Write report data JS for Web GUI
         ParserUtil.writeReportDataJs("REPORT", runFolderName, runFolder);
 
-        System.out.println();
-        System.out.println("═════════════════════════════════════════════════════════════════");
-        System.out.println("  JavaLens CSV Reports Generated for Run: " + runFolderName);
-        System.out.println("    ▸ Unified CSV : " + reportCsv.toAbsolutePath());
-        System.out.println("    ▸ Merge CSV   : " + mergeCsv.toAbsolutePath());
-        System.out.println("    ▸ Summary     : " + summaryTxt.toAbsolutePath());
-        System.out.println("  (Other formats: Excel, JSON, HTML, MD, XML, ZIP generated on-demand via GUI)");
-        System.out.println("  Total members : " + items.size() + " (" + summary.newlyAdded + " Added, " +
-                           summary.modified + " Modified, " + summary.original + " Original)");
-        System.out.println("  Merge results : " + mergeResults.size() + " file(s) processed");
-        System.out.println("  Output folder : " + runFolder.toAbsolutePath());
-        System.out.println("═════════════════════════════════════════════════════════════════");
+        Map<String, String> reportCard = new LinkedHashMap<>();
+        reportCard.put("Run ID", CliTheme.bold(CliTheme.CREAM, runFolderName));
+        reportCard.put("Members", CliTheme.bold(CliTheme.CREAM, String.valueOf(items.size()))
+                + CliTheme.c(CliTheme.MUTED, " (")
+                + CliTheme.c(CliTheme.OK, summary.newlyAdded + " Added") + CliTheme.c(CliTheme.MUTED, ", ")
+                + CliTheme.c(CliTheme.WARN, summary.modified + " Modified") + CliTheme.c(CliTheme.MUTED, ", ")
+                + CliTheme.c(CliTheme.MUTED, summary.original + " Original)"));
+        reportCard.put("Merge Files", CliTheme.c(CliTheme.CREAM, mergeResults.size() + " processed"));
+        reportCard.put("Unified CSV", CliTheme.c(CliTheme.SKY, reportCsv.toAbsolutePath().toString()));
+        reportCard.put("Merge CSV", CliTheme.c(CliTheme.SKY, mergeCsv.toAbsolutePath().toString()));
+        reportCard.put("Summary TXT", CliTheme.c(CliTheme.SKY, summaryTxt.toAbsolutePath().toString()));
+        reportCard.put("Output Dir", CliTheme.c(CliTheme.MUTED, runFolder.toAbsolutePath().toString()));
+        CliTheme.printCard("Unified Pipeline Report Generated", reportCard);
+        CliTheme.info("Other formats (XLSX, JSON, HTML, MD, XML, ZIP) generate on demand via GUI.");
 
         return reportCsv;
     }

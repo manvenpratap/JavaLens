@@ -1,5 +1,6 @@
 package com.javalens;
 
+import com.javalens.cli.CliTheme;
 import com.javalens.cli.InteractiveCli;
 import com.javalens.engine.CompareEngine;
 import com.javalens.engine.MergeEngine;
@@ -91,11 +92,16 @@ public class JavaAnalyzer {
         });
 
         int total = javaFiles.size();
-        if (total == 0) { System.out.println("No .java files found in: " + sourceRoot); return; }
+        if (total == 0) {
+            CliTheme.warn("No .java files found in: " + sourceRoot);
+            return;
+        }
 
-        System.out.println("Found   : " + total + " Java files");
-        System.out.println("Output  : " + outputDir);
-        System.out.println("Threads : " + threads);
+        CliTheme.printSection("AST SIGNATURE ANALYSIS", "JDK Compiler Tree API · Archetypes · Mastercraft & Stub Detection");
+        CliTheme.kv("Source Root", CliTheme.c(CliTheme.SKY, sourceRoot.toString()));
+        CliTheme.kv("Output Folder", CliTheme.c(CliTheme.CREAM, outputDir.toString()));
+        CliTheme.kv("Java Units", CliTheme.bold(CliTheme.AMBER, total + " file(s)"));
+        CliTheme.kv("Worker Threads", CliTheme.c(CliTheme.CREAM, String.valueOf(threads)));
         System.out.println();
 
         Path attrCsv  = outputDir.resolve("java_attributes.csv");
@@ -124,26 +130,7 @@ public class JavaAnalyzer {
                 }
                 int n = done.incrementAndGet();
                 if (n % 500 == 0 || n == total) {
-                    double pct   = n * 100.0 / total;
-                    long   ms    = System.currentTimeMillis() - startMs;
-                    double rate  = n / (ms / 1000.0);
-                    double eta   = rate > 0 ? (total - n) / rate : 0;
-                    
-                    int width = 30;
-                    int progress = (int) ((double) n / total * width);
-                    StringBuilder sb = new StringBuilder("\r  Analyze Progress: \u001B[36m[");
-                    for (int k = 0; k < width; k++) {
-                        if (k < progress) sb.append("█");
-                        else sb.append("░");
-                    }
-                    sb.append("]\u001B[0m ");
-                    sb.append(String.format("%.1f%%", pct));
-                    if (n == total) {
-                        sb.append(" | \u001B[32mCOMPLETE\u001B[0m                 \n");
-                    } else {
-                        sb.append(String.format(" | %.0f files/s | ETA %.0fs", rate, eta));
-                    }
-                    System.out.print(sb.toString());
+                    CliTheme.printProgress("Analyze AST", n, total, startMs);
                 }
                 return null;
             }));
@@ -158,15 +145,17 @@ public class JavaAnalyzer {
         methWriter.join();
 
         long elapsed = System.currentTimeMillis() - startMs;
-        System.out.printf("%nDone in %.1fs%n", elapsed / 1000.0);
-        System.out.println("  Attributes CSV : " + attrCsv.toAbsolutePath());
-        System.out.println("  Methods CSV    : " + methCsv.toAbsolutePath());
+        Map<String, String> doneCard = new LinkedHashMap<>();
+        doneCard.put("Duration", CliTheme.bold(CliTheme.OK, String.format("%.2fs", elapsed / 1000.0)));
+        doneCard.put("Attributes CSV", CliTheme.c(CliTheme.SKY, attrCsv.toAbsolutePath().toString()));
+        doneCard.put("Methods CSV", CliTheme.c(CliTheme.SKY, methCsv.toAbsolutePath().toString()));
         if (!errLog.isEmpty()) {
             Files.write(errorLog, errLog);
-            System.out.println("  Parse errors   : " + errLog.size() + " — see " + errorLog.toAbsolutePath());
+            doneCard.put("Parse Errors", CliTheme.bold(CliTheme.ERR, errLog.size() + " (" + errorLog.toAbsolutePath() + ")"));
         } else {
-            System.out.println("  Parse errors   : 0");
+            doneCard.put("Parse Errors", CliTheme.c(CliTheme.OK, "0"));
         }
+        CliTheme.printCard("Analysis Completed", doneCard);
 
         // Write report data js for serverless UI
         ParserUtil.writeReportDataJs("ANALYZE", runFolderName, outputDir);

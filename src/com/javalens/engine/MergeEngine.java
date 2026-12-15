@@ -1,6 +1,7 @@
 package com.javalens.engine;
 
 import com.javalens.Config;
+import com.javalens.cli.CliTheme;
 import com.javalens.archetype.ArchetypeClassifier;
 import com.javalens.archetype.MergerRule;
 import com.javalens.model.AttributeModel;
@@ -139,13 +140,10 @@ public class MergeEngine {
             outputDir = config.createRunFolder();
         }
 
-        System.out.println("Starting Java Marker-Guided Merge...");
-        System.out.println("  Existing Java Files (Base)             : " + existingJavaFiles);
-        System.out.println("  Newly Generated Java Files (Features)  : " + generatedJavaFiles);
-        System.out.println("  Output Folder (Merged Codebase)        : " + outputDir);
-        System.out.println("  Start marker                           : \"" + startMarker + "\"");
-        System.out.println("  End marker                             : \"" + endMarker + "\"");
-        System.out.println("  Archetype Preset                       : " + config.getArchetypesPreset());
+        CliTheme.printSection("MARKER-GUIDED CODE MERGE", "Preset: " + config.getArchetypesPreset().toUpperCase() + "  ·  Markers: " + startMarker + " .. " + endMarker);
+        CliTheme.kv("Baseline (v1)", CliTheme.c(CliTheme.MUTED, existingJavaFiles.toString()));
+        CliTheme.kv("Generated (v2)", CliTheme.c(CliTheme.SKY, generatedJavaFiles.toString()));
+        CliTheme.kv("Merged Output", CliTheme.c(CliTheme.CREAM, outputDir.toString()));
         System.out.println();
 
         List<MergeResult> results;
@@ -355,8 +353,8 @@ public class MergeEngine {
         printKeyAndMandatoryAuditTable(results);
         printArchetypeAndModificationsAuditTable(results);
 
-        System.out.printf("Summary: %d files merged, %d files copied/preserved, %d files added to %s%n",
-                mergedCount, copiedCount, addedCount, outputDir);
+        CliTheme.ok(String.format("Merge summary: %d merged, %d preserved, %d added -> %s",
+                mergedCount, copiedCount, addedCount, outputDir));
         try {
             writeMergeResultsCsv(outputDir.resolve("merge_results.csv"), results);
         } catch (Exception e) {
@@ -418,60 +416,49 @@ public class MergeEngine {
     }
 
     private static void printMergeSummaryTable(List<MergeResult> results) {
-        System.out.println();
-        System.out.println("========================================================================================================================");
-        System.out.println("                                      MERGE SIZE & TYPE CHANGES SUMMARY");
-        System.out.println("========================================================================================================================");
-        System.out.printf("%-24s %-8s %10s %10s %12s %12s  %-30s%n",
-                "File", "Status", "Old Size", "New Size", "Byte Delta", "Lines Delta", "Type Changes");
-        System.out.println("------------------------------------------------------------------------------------------------------------------------");
+        List<String[]> rows = new ArrayList<>();
         for (MergeResult r : results) {
             String oldSz = r.existingSizeBytes > 0 ? formatBytes(r.existingSizeBytes) : "0 B";
             String newSz = r.mergedSizeBytes > 0 ? formatBytes(r.mergedSizeBytes) : "0 B";
             String byteDelta = (r.deltaBytes > 0 ? "+" : "") + formatBytes(r.deltaBytes);
             String linesDelta = (r.deltaLines > 0 ? "+" : "") + r.deltaLines + " L";
-            String typeShort = r.typeChanges.length() > 40 ? r.typeChanges.substring(0, 37) + "..." : r.typeChanges;
-            System.out.printf("%-24s %-8s %10s %10s %12s %12s  %-30s%n",
-                    truncate(r.relPath, 24), r.status, oldSz, newSz, byteDelta, linesDelta, typeShort);
+            rows.add(new String[]{r.relPath, r.status, oldSz, newSz, byteDelta, linesDelta, r.typeChanges});
         }
-        System.out.println("========================================================================================================================");
-        System.out.println();
+        CliTheme.printTable(
+            "MERGE SIZE & TYPE CHANGES SUMMARY",
+            new String[]{"File", "Status", "Old Size", "New Size", "Byte Delta", "Lines Delta", "Type Changes"},
+            rows,
+            new int[]{24, 9, 10, 10, 12, 11, 34},
+            0
+        );
     }
 
     public static void printKeyAndMandatoryAuditTable(List<MergeResult> results) {
-        System.out.println();
-        System.out.println("========================================================================================================================");
-        System.out.println("                                      PRIMARY KEY & MANDATORY ATTRIBUTE AUDIT");
-        System.out.println("========================================================================================================================");
-        System.out.printf("%-24s %-8s %-38s %-45s%n",
-                "File", "Status", "Primary Key Changes", "Mandatory Attribute Changes");
-        System.out.println("------------------------------------------------------------------------------------------------------------------------");
+        List<String[]> rows = new ArrayList<>();
         for (MergeResult r : results) {
-            String pkShort = r.primaryKeyChanges.length() > 38 ? r.primaryKeyChanges.substring(0, 35) + "..." : r.primaryKeyChanges;
-            String mandShort = r.mandatoryChanges.length() > 45 ? r.mandatoryChanges.substring(0, 42) + "..." : r.mandatoryChanges;
-            System.out.printf("%-24s %-8s %-38s %-45s%n",
-                    truncate(r.relPath, 24), r.status, pkShort, mandShort);
+            rows.add(new String[]{r.relPath, r.status, r.primaryKeyChanges, r.mandatoryChanges});
         }
-        System.out.println("========================================================================================================================");
-        System.out.println();
+        CliTheme.printTable(
+            "PRIMARY KEY & MANDATORY ATTRIBUTE AUDIT",
+            new String[]{"File", "Status", "Primary Key Changes", "Mandatory Attribute Changes"},
+            rows,
+            new int[]{24, 9, 36, 42},
+            0
+        );
     }
 
     public static void printArchetypeAndModificationsAuditTable(List<MergeResult> results) {
-        System.out.println();
-        System.out.println("========================================================================================================================");
-        System.out.println("                                      ARCHETYPE & ITEMIZED MODIFICATIONS AUDIT");
-        System.out.println("========================================================================================================================");
-        System.out.printf("%-20s %-8s %-32s %-54s%n",
-                "File", "Status", "Archetype Summary", "Modifications Detail");
-        System.out.println("------------------------------------------------------------------------------------------------------------------------");
+        List<String[]> rows = new ArrayList<>();
         for (MergeResult r : results) {
-            String archShort = r.archetypeSummary.length() > 32 ? r.archetypeSummary.substring(0, 29) + "..." : r.archetypeSummary;
-            String modShort = r.modificationsDetail.length() > 54 ? r.modificationsDetail.substring(0, 51) + "..." : r.modificationsDetail;
-            System.out.printf("%-20s %-8s %-32s %-54s%n",
-                    truncate(r.relPath, 20), r.status, archShort, modShort);
+            rows.add(new String[]{r.relPath, r.status, r.archetypeSummary, r.modificationsDetail});
         }
-        System.out.println("========================================================================================================================");
-        System.out.println();
+        CliTheme.printTable(
+            "ARCHETYPE & ITEMIZED MODIFICATIONS AUDIT",
+            new String[]{"File", "Status", "Archetype Summary", "Modifications Detail"},
+            rows,
+            new int[]{22, 9, 30, 50},
+            0
+        );
     }
 
     public static class KeyAndMandatoryChanges {
