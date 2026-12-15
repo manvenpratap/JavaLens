@@ -319,10 +319,38 @@ public class ParserUtil {
         return sb.toString();
     }
 
-    private static String truncate(String s, int max) {
+    public static String truncate(String s, int max) {
         if (s == null) return "";
         s = s.replace("\r", " ").replace("\n", " ").trim();
-        return s.length() <= max ? s : s.substring(0, max - 3) + "...";
+        return s.length() <= max ? s : s.substring(0, Math.max(0, max - 3)) + "...";
+    }
+
+    public static int countLines(Path path) {
+        if (path == null || !Files.exists(path)) return 0;
+        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            int lines = 0;
+            while (reader.readLine() != null) lines++;
+            return lines;
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
+    public static String csvRow(String... fields) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < fields.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append(escapeCsv(fields[i] == null ? "" : fields[i]));
+        }
+        return sb.toString();
+    }
+
+    public static String escapeCsv(String v) {
+        if (v == null) return "";
+        if (v.contains(",") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
+            return "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
     }
 
     // ── CSV to JSON serialization ─────────────────────────────────────────────

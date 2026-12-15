@@ -346,11 +346,11 @@ public class CompareEngine {
         Thread t = new Thread(() -> {
             try (PrintWriter pw = new PrintWriter(new BufferedWriter(
                     new OutputStreamWriter(fos, "UTF-8")))) {
-                pw.println(csvRow(headers));
+                pw.println(ParserUtil.csvRow(headers));
                 while (true) {
                     String[] row = queue.take();
                     if (row.length == 0) break;
-                    pw.println(csvRow(row));
+                    pw.println(ParserUtil.csvRow(row));
                 }
             } catch (Exception e) {
                 System.err.println("Error writing report: " + e.getMessage());
@@ -358,21 +358,5 @@ public class CompareEngine {
         });
         t.start();
         return t;
-    }
-
-    private static String csvRow(String[] fields) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < fields.length; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(escapeCsv(fields[i] == null ? "" : fields[i]));
-        }
-        return sb.toString();
-    }
-
-    private static String escapeCsv(String v) {
-        if (v.contains(",") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
-            return "\"" + v.replace("\"", "\"\"") + "\"";
-        }
-        return v;
     }
 }

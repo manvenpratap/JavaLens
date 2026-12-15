@@ -508,9 +508,9 @@ public class ReportGenerator {
         try (PrintWriter pw = new PrintWriter(new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(reportCsv.toFile()), "UTF-8")))) {
 
-            pw.println(csvRow(REPORT_HDR));
+            pw.println(ParserUtil.csvRow(REPORT_HDR));
             for (ReportItem item : items) {
-                pw.println(csvRow(new String[]{
+                pw.println(ParserUtil.csvRow(new String[]{
                     item.file, item.packageName, item.className,
                     item.memberType, item.memberName, item.type, item.modifiers,
                     item.annotations, item.extraInfo,
@@ -612,40 +612,39 @@ public class ReportGenerator {
             pw.println("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">");
             pw.println("  <title>JavaLens Unified Report — " + escapeHtml(summary.timestamp) + "</title>");
             pw.println("  <style>");
-            pw.println("    :root { --bg: #09090b; --card: #121215; --border: #27272a; --text: #f4f4f5; --text-muted: #a1a1aa; --accent: #8b5cf6; }");
+            pw.println("    :root { --bg: #191716; --card: #211e1c; --border: #36302d; --text: #f2ece4; --text-muted: #a89f95; --accent: #e08a4f; }");
             pw.println("    * { box-sizing: border-box; margin: 0; padding: 0; }");
             pw.println("    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 32px; line-height: 1.5; font-size: 13px; }");
             pw.println("    .container { max-width: 1280px; margin: 0 auto; }");
             pw.println("    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; gap: 16px; }");
-            pw.println("    .logo-badge { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; color: #fff; }");
-            pw.println("    .logo-icon { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 14px; font-weight: bold; }");
-            pw.println("    .meta { font-family: monospace; font-size: 11px; color: var(--text-muted); }");
+            pw.println("    .logo-badge { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; letter-spacing: -0.02em; color: var(--text); }");
+            pw.println("    .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text-muted); }");
             pw.println("    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }");
             pw.println("    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; }");
-            pw.println("    .card-label { font-family: monospace; font-size: 10px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }");
-            pw.println("    .card-val { font-family: monospace; font-size: 24px; font-weight: 700; color: #fff; }");
+            pw.println("    .card-label { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }");
+            pw.println("    .card-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; font-weight: 700; color: var(--text); }");
             pw.println("    .card-val.green { color: #34d399; }");
-            pw.println("    .card-val.amber { color: #fbbf24; }");
-            pw.println("    .card-val.indigo { color: #818cf8; }");
+            pw.println("    .card-val.amber { color: #e08a4f; }");
+            pw.println("    .card-val.indigo { color: #67b7dc; }");
             pw.println("    .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; align-items: center; }");
-            pw.println("    .search-input { background: var(--card); border: 1px solid var(--border); color: #fff; font-family: monospace; font-size: 12px; padding: 8px 14px; border-radius: 6px; flex: 1; min-width: 240px; }");
-            pw.println("    .filter-select { background: var(--card); border: 1px solid var(--border); color: #fff; font-family: monospace; font-size: 12px; padding: 8px 12px; border-radius: 6px; }");
-            pw.println("    .print-btn { background: #27272a; border: 1px solid #3f3f46; color: #fff; font-family: monospace; font-size: 12px; padding: 8px 16px; border-radius: 6px; cursor: pointer; }");
-            pw.println("    .print-btn:hover { background: #3f3f46; }");
+            pw.println("    .search-input { background: var(--card); border: 1px solid var(--border); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 8px 14px; border-radius: 6px; flex: 1; min-width: 240px; }");
+            pw.println("    .filter-select { background: var(--card); border: 1px solid var(--border); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 8px 12px; border-radius: 6px; }");
+            pw.println("    .print-btn { background: #2c2724; border: 1px solid var(--border); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 8px 16px; border-radius: 6px; cursor: pointer; }");
+            pw.println("    .print-btn:hover { background: #38322e; border-color: var(--accent); }");
             pw.println("    .table-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; margin-bottom: 32px; }");
             pw.println("    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }");
-            pw.println("    th { background: #18181b; padding: 10px 14px; font-family: monospace; font-size: 11px; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border); }");
-            pw.println("    td { padding: 9px 14px; border-bottom: 1px solid #1f1f23; font-family: monospace; white-space: nowrap; }");
-            pw.println("    tr:hover td { background: #18181b; }");
-            pw.println("    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; font-family: monospace; }");
-            pw.println("    .badge-added { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }");
-            pw.println("    .badge-modified { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }");
-            pw.println("    .badge-orig { background: rgba(113,113,122,0.15); color: #a1a1aa; border: 1px solid rgba(113,113,122,0.3); }");
-            pw.println("    .badge-meth { background: rgba(99,102,241,0.15); color: #818cf8; border: 1px solid rgba(99,102,241,0.3); }");
-            pw.println("    .badge-attr { background: rgba(236,72,153,0.15); color: #f472b6; border: 1px solid rgba(236,72,153,0.3); }");
+            pw.println("    th { background: #26221f; padding: 10px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border); }");
+            pw.println("    td { padding: 9px 14px; border-bottom: 1px solid #2b2623; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }");
+            pw.println("    tr:hover td { background: #292421; }");
+            pw.println("    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }");
+            pw.println("    .badge-added { background: rgba(52,211,153,0.14); color: #34d399; border: 1px solid rgba(52,211,153,0.3); }");
+            pw.println("    .badge-modified { background: rgba(224,138,79,0.16); color: #e08a4f; border: 1px solid rgba(224,138,79,0.35); }");
+            pw.println("    .badge-orig { background: rgba(168,159,149,0.12); color: #a89f95; border: 1px solid rgba(168,159,149,0.28); }");
+            pw.println("    .badge-meth { background: rgba(103,183,220,0.14); color: #67b7dc; border: 1px solid rgba(103,183,220,0.3); }");
+            pw.println("    .badge-attr { background: rgba(224,138,79,0.14); color: #e08a4f; border: 1px solid rgba(224,138,79,0.3); }");
             pw.println("    .check-yes { color: #34d399; font-weight: bold; }");
-            pw.println("    .check-no { color: #52525b; }");
-            pw.println("    .section-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; font-family: monospace; color: #fff; display: flex; align-items: center; gap: 8px; }");
+            pw.println("    .check-no { color: #635b54; }");
+            pw.println("    .section-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); display: flex; align-items: center; gap: 8px; }");
             pw.println("    @media print {");
             pw.println("      body { background: #fff !important; color: #000 !important; padding: 12px; }");
             pw.println("      .controls, .print-btn { display: none !important; }");
@@ -662,10 +661,10 @@ public class ReportGenerator {
             pw.println("    <header class=\"header\">");
             pw.println("      <div>");
             pw.println("        <div class=\"logo-badge\">");
-            pw.println("          <div class=\"logo-icon\">JL</div>");
+            pw.println("          <svg width=\"26\" height=\"26\" viewBox=\"0 0 32 32\" fill=\"none\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"26\" height=\"26\" rx=\"6\" stroke=\"#f2ece4\" stroke-width=\"2.1\"/><path d=\"M14 9V19C14 21.6 12.3 23.2 9.9 23.2C8.5 23.2 7.5 22.6 6.9 21.5\" stroke=\"#f2ece4\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><path d=\"M19.2 11.5L24.2 16L19.2 20.5\" stroke=\"#e08a4f\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"9\" r=\"1.9\" fill=\"#e08a4f\"/></svg>");
             pw.println("          <span>JavaLens Unified Report</span>");
             pw.println("        </div>");
-            pw.println("        <div class=\"meta\" style=\"margin-top: 4px;\">Generated: " + escapeHtml(summary.timestamp) + " | Precision AST Static Analysis & Telemetry</div>");
+            pw.println("        <div class=\"meta\" style=\"margin-top: 4px;\">Generated: " + escapeHtml(summary.timestamp) + " | AST Static Analysis &amp; Merge Audit</div>");
             pw.println("      </div>");
             pw.println("      <div class=\"meta\" style=\"text-align: right;\">");
             pw.println("        <div>Baseline: " + escapeHtml(summary.oldPath) + "</div>");
@@ -711,17 +710,17 @@ public class ReportGenerator {
                     "<span class=\"badge badge-meth\">METH</span>" : "<span class=\"badge badge-attr\">ATTR</span>";
 
                 String archBadge = it.archetypeBadge != null && !it.archetypeBadge.isEmpty() ?
-                    "<span class=\"badge\" style=\"background: rgba(168,85,247,0.15); color: #c084fc; border: 1px solid rgba(168,85,247,0.3);\">" + escapeHtml(it.archetypeBadge) + "</span>" : "<span style=\"color: #52525b;\">—</span>";
+                    "<span class=\"badge badge-modified\">" + escapeHtml(it.archetypeBadge) + "</span>" : "<span class=\"check-no\">—</span>";
                 String ruleCol = it.mergerPolicy != null && !it.mergerPolicy.isEmpty() ?
-                    "<span style=\"color: #93c5fd; font-family: monospace; font-size: 11px;\">" + escapeHtml(it.mergerPolicy) + "</span>" : "<span style=\"color: #52525b;\">—</span>";
+                    "<span style=\"color: #67b7dc; font-size: 11px;\">" + escapeHtml(it.mergerPolicy) + "</span>" : "<span class=\"check-no\">—</span>";
 
                 pw.println("          <tr data-status=\"" + escapeHtml(it.status) + "\">");
                 pw.println("            <td>" + escapeHtml(it.file) + "</td>");
                 pw.println("            <td>" + escapeHtml(it.className) + "</td>");
                 pw.println("            <td>" + typeBadge + "</td>");
                 pw.println("            <td><strong>" + escapeHtml(it.memberName) + "</strong></td>");
-                pw.println("            <td style=\"color: #67e8f9;\">" + escapeHtml(it.type) + "</td>");
-                pw.println("            <td style=\"color: #a78bfa;\">" + escapeHtml(it.modifiers) + "</td>");
+                pw.println("            <td style=\"color: #e08a4f;\">" + escapeHtml(it.type) + "</td>");
+                pw.println("            <td style=\"color: #67b7dc;\">" + escapeHtml(it.modifiers) + "</td>");
                 pw.println("            <td class=\"" + (it.inOld ? "check-yes" : "check-no") + "\">" + (it.inOld ? "✓" : "—") + "</td>");
                 pw.println("            <td class=\"" + (it.inNew ? "check-yes" : "check-no") + "\">" + (it.inNew ? "✓" : "—") + "</td>");
                 pw.println("            <td class=\"" + (it.inMerged ? "check-yes" : "check-no") + "\">" + (it.inMerged ? "✓" : "—") + "</td>");
@@ -1165,7 +1164,7 @@ public class ReportGenerator {
                     String byteDelta = (r.deltaBytes > 0 ? "+" : "") + MergeEngine.formatBytes(r.deltaBytes);
                     String linesDelta = (r.deltaLines > 0 ? "+" : "") + r.deltaLines + " L";
                     pw.printf("%-24s %-8s %10s %10s %12s %12s  %s%n",
-                            truncateStr(r.relPath, 24), r.status, oldSz, newSz, byteDelta, linesDelta, r.typeChanges);
+                            ParserUtil.truncate(r.relPath, 24), r.status, oldSz, newSz, byteDelta, linesDelta, r.typeChanges);
                 }
                 pw.println();
                 pw.println("--------------------------------------------------------------------------------");
@@ -1178,7 +1177,7 @@ public class ReportGenerator {
                     String pkShort = r.primaryKeyChanges != null && r.primaryKeyChanges.length() > 38 ? r.primaryKeyChanges.substring(0, 35) + "..." : (r.primaryKeyChanges != null ? r.primaryKeyChanges : "");
                     String mandShort = r.mandatoryChanges != null && r.mandatoryChanges.length() > 45 ? r.mandatoryChanges.substring(0, 42) + "..." : (r.mandatoryChanges != null ? r.mandatoryChanges : "");
                     pw.printf("%-24s %-8s %-38s %-45s%n",
-                            truncateStr(r.relPath, 24), r.status, pkShort, mandShort);
+                            ParserUtil.truncate(r.relPath, 24), r.status, pkShort, mandShort);
                 }
                 pw.println();
                 pw.println("--------------------------------------------------------------------------------");
@@ -1190,7 +1189,7 @@ public class ReportGenerator {
                 for (MergeEngine.MergeResult r : mergeResults) {
                     String archShort = r.archetypeSummary != null && r.archetypeSummary.length() > 32 ? r.archetypeSummary.substring(0, 29) + "..." : (r.archetypeSummary != null ? r.archetypeSummary : "None");
                     pw.printf("%-20s %-8s %-32s %-45s%n",
-                            truncateStr(r.relPath, 20), r.status, archShort, r.message != null ? r.message : "");
+                            ParserUtil.truncate(r.relPath, 20), r.status, archShort, r.message != null ? r.message : "");
                 }
                 pw.println();
                 pw.println("--------------------------------------------------------------------------------");
@@ -1201,7 +1200,7 @@ public class ReportGenerator {
                 pw.println("--------------------------------------------------------------------------------");
                 for (MergeEngine.MergeResult r : mergeResults) {
                     pw.printf("%-20s %-8s %-75s%n",
-                            truncateStr(r.relPath, 20), r.status, r.modificationsDetail != null ? r.modificationsDetail : "None");
+                            ParserUtil.truncate(r.relPath, 20), r.status, r.modificationsDetail != null ? r.modificationsDetail : "None");
                 }
                 pw.println();
                 pw.println("--------------------------------------------------------------------------------");
@@ -1342,21 +1341,21 @@ public class ReportGenerator {
              PrintWriter methPw = new PrintWriter(new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(methCsv.toFile()), "UTF-8")))) {
 
-            attrPw.println(csvRow(JavaAnalyzer.ATTR_HDR));
-            methPw.println(csvRow(JavaAnalyzer.METH_HDR));
+            attrPw.println(ParserUtil.csvRow(JavaAnalyzer.ATTR_HDR));
+            methPw.println(ParserUtil.csvRow(JavaAnalyzer.METH_HDR));
 
             for (JavaModel model : models.values()) {
                 String relPath = model.getFile();
                 String pkg = model.getPackageName();
 
                 for (AttributeModel a : model.getAttributes()) {
-                    attrPw.println(csvRow(new String[]{
+                    attrPw.println(ParserUtil.csvRow(new String[]{
                         relPath, pkg, a.className, a.name, a.type, a.modifiers, a.annotations, a.initializer
                     }));
                 }
 
                 for (MethodModel m : model.getMethods()) {
-                    methPw.println(csvRow(new String[]{
+                    methPw.println(ParserUtil.csvRow(new String[]{
                         relPath, pkg, m.className, m.name, m.returnType, m.modifiers,
                         m.parameters, String.valueOf(m.parameterCount), m.throwsList, m.annotations, m.kind,
                         m.getArchetypeBadge(), m.getArchetypeLabel(), m.getArchetypeCategory(), m.getArchetypeColor(), m.getMergerAction(),
@@ -1397,8 +1396,8 @@ public class ReportGenerator {
              PrintWriter methPw = new PrintWriter(new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(methCsv.toFile()), "UTF-8")))) {
 
-            attrPw.println(csvRow(compAttrHdr));
-            methPw.println(csvRow(compMethHdr));
+            attrPw.println(ParserUtil.csvRow(compAttrHdr));
+            methPw.println(ParserUtil.csvRow(compMethHdr));
 
             Set<String> allFiles = new TreeSet<>();
             allFiles.addAll(oldModels.keySet());
@@ -1422,18 +1421,18 @@ public class ReportGenerator {
                     if (oldA != null && newA != null) {
                         boolean match = attributesEqual(oldA, newA);
                         String status = match ? "UNCHANGED" : "MODIFIED";
-                        attrPw.println(csvRow(new String[]{
+                        attrPw.println(ParserUtil.csvRow(new String[]{
                             status, fileKey, newA.packageName, newA.className, newA.name,
                             oldA.type, newA.type, oldA.modifiers, newA.modifiers,
                             oldA.annotations, newA.annotations, oldA.initializer, newA.initializer
                         }));
                     } else if (oldA != null) {
-                        attrPw.println(csvRow(new String[]{
+                        attrPw.println(ParserUtil.csvRow(new String[]{
                             "REMOVED", fileKey, oldA.packageName, oldA.className, oldA.name,
                             oldA.type, "", oldA.modifiers, "", oldA.annotations, "", oldA.initializer, ""
                         }));
                     } else {
-                        attrPw.println(csvRow(new String[]{
+                        attrPw.println(ParserUtil.csvRow(new String[]{
                             "ADDED", fileKey, newA.packageName, newA.className, newA.name,
                             "", newA.type, "", newA.modifiers, "", newA.annotations, "", newA.initializer
                         }));
@@ -1460,7 +1459,7 @@ public class ReportGenerator {
                     if (oldM != null && newM != null) {
                         boolean match = methodsEqual(oldM, newM);
                         String status = match ? "UNCHANGED" : "MODIFIED";
-                        methPw.println(csvRow(new String[]{
+                        methPw.println(ParserUtil.csvRow(new String[]{
                             status, fileKey, newM.packageName, newM.className, newM.name,
                             oldM.returnType, newM.returnType, oldM.modifiers, newM.modifiers,
                             oldM.parameters, newM.parameters, oldM.throwsList, newM.throwsList,
@@ -1468,14 +1467,14 @@ public class ReportGenerator {
                             archBadge, archLabel, archCat, archColor, mergerAct
                         }));
                     } else if (oldM != null) {
-                        methPw.println(csvRow(new String[]{
+                        methPw.println(ParserUtil.csvRow(new String[]{
                             "REMOVED", fileKey, oldM.packageName, oldM.className, oldM.name,
                             oldM.returnType, "", oldM.modifiers, "", oldM.parameters, "",
                             oldM.throwsList, "", oldM.annotations, "", oldM.kind, "",
                             archBadge, archLabel, archCat, archColor, mergerAct
                         }));
                     } else {
-                        methPw.println(csvRow(new String[]{
+                        methPw.println(ParserUtil.csvRow(new String[]{
                             "ADDED", fileKey, newM.packageName, newM.className, newM.name,
                             "", newM.returnType, "", newM.modifiers, "", newM.parameters,
                             "", newM.throwsList, "", newM.annotations, "", newM.kind,
@@ -1500,29 +1499,5 @@ public class ReportGenerator {
     private static int parseInt(String val, int fallback) {
         if (val == null || val.isBlank()) return fallback;
         try { return Integer.parseInt(val.trim()); } catch (Exception e) { return fallback; }
-    }
-
-    private static String truncateStr(String str, int maxLen) {
-        if (str == null) return "";
-        if (str.length() <= maxLen) return str;
-        return str.substring(0, maxLen - 3) + "...";
-    }
-
-    // ── CSV Utilities ────────────────────────────────────────────────────────
-
-    private static String csvRow(String[] fields) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < fields.length; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(escapeCsv(fields[i] == null ? "" : fields[i]));
-        }
-        return sb.toString();
-    }
-
-    private static String escapeCsv(String v) {
-        if (v.contains(",") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
-            return "\"" + v.replace("\"", "\"\"") + "\"";
-        }
-        return v;
     }
 }

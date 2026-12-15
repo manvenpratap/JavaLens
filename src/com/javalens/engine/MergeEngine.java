@@ -169,11 +169,11 @@ public class MergeEngine {
                 Files.createDirectories(destOut.getParent());
             }
             long exSize = Files.exists(baseFile) ? Files.size(baseFile) : 0L;
-            int exLines = countLines(baseFile);
+            int exLines = ParserUtil.countLines(baseFile);
 
             MergeOutcome outcome = mergeFileContentsToOutput(sourceFile, baseFile, destOut, startMarker, endMarker);
             long mgSize = Files.exists(destOut) ? Files.size(destOut) : 0L;
-            int mgLines = countLines(destOut);
+            int mgLines = ParserUtil.countLines(destOut);
             long deltaBytes = mgSize - exSize;
             int deltaLines = mgLines - exLines;
             String typeChanges = detectTypeChanges(baseFile, destOut);
@@ -246,13 +246,13 @@ public class MergeEngine {
             boolean inGenerated = generatedFiles.contains(rel);
 
             long exSize = (inExisting && Files.exists(file1)) ? Files.size(file1) : 0L;
-            int exLines = inExisting ? countLines(file1) : 0;
+            int exLines = inExisting ? ParserUtil.countLines(file1) : 0;
 
             if (inExisting && !inGenerated) {
                 // File from existing Java files does not exist in newly generated -> preserve in output folder
                 Files.copy(file1, destOut, StandardCopyOption.REPLACE_EXISTING);
                 long mgSize = Files.size(destOut);
-                int mgLines = countLines(destOut);
+                int mgLines = ParserUtil.countLines(destOut);
                 long deltaBytes = mgSize - exSize;
                 int deltaLines = mgLines - exLines;
                 String typeChanges = detectTypeChanges(file1, destOut);
@@ -276,7 +276,7 @@ public class MergeEngine {
                 // Newly generated file does not exist in existing Java files -> copy new file to output folder
                 Files.copy(file2, destOut, StandardCopyOption.REPLACE_EXISTING);
                 long mgSize = Files.exists(destOut) ? Files.size(destOut) : 0L;
-                int mgLines = countLines(destOut);
+                int mgLines = ParserUtil.countLines(destOut);
                 long deltaBytes = mgSize;
                 int deltaLines = mgLines;
                 String typeChanges = detectTypeChanges(null, destOut);
@@ -301,7 +301,7 @@ public class MergeEngine {
                 try {
                     MergeOutcome outcome = mergeFileContentsToOutput(file2, file1, destOut, startMarker, endMarker);
                     long mgSize = Files.exists(destOut) ? Files.size(destOut) : 0L;
-                    int mgLines = countLines(destOut);
+                    int mgLines = ParserUtil.countLines(destOut);
                     long deltaBytes = mgSize - exSize;
                     int deltaLines = mgLines - exLines;
                     String typeChanges = detectTypeChanges(file1, destOut);
@@ -340,7 +340,7 @@ public class MergeEngine {
                         Files.copy(file1, destOut, StandardCopyOption.REPLACE_EXISTING);
                     } catch (Exception ignored) {}
                     long mgSize = Files.exists(destOut) ? Files.size(destOut) : 0L;
-                    int mgLines = countLines(destOut);
+                    int mgLines = ParserUtil.countLines(destOut);
                     results.add(new MergeResult(rel, "ERROR", e.getMessage(),
                             exSize, mgSize, mgSize - exSize, exLines, mgLines, mgLines - exLines,
                             "Error: " + e.getMessage(), "Error", "Error", "None", "Error during merge: " + e.getMessage(), ""));
@@ -372,7 +372,7 @@ public class MergeEngine {
         }
         try (PrintWriter pw = new PrintWriter(new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(mergeCsv.toFile()), StandardCharsets.UTF_8)))) {
-            pw.println(toCsvRow(
+            pw.println(ParserUtil.csvRow(
                 "file", "status", "existing_size_bytes", "merged_size_bytes", "delta_bytes",
                 "existing_lines", "merged_lines", "delta_lines",
                 "type_changes", "primary_key_changes", "mandatory_changes",
@@ -380,7 +380,7 @@ public class MergeEngine {
                 "size_summary", "message"
             ));
             for (MergeResult r : mergeResults) {
-                pw.println(toCsvRow(
+                pw.println(ParserUtil.csvRow(
                     r.relPath,
                     r.status,
                     String.valueOf(r.existingSizeBytes),
@@ -399,20 +399,6 @@ public class MergeEngine {
                 ));
             }
         }
-    }
-
-    private static String toCsvRow(String... cols) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < cols.length; i++) {
-            if (i > 0) sb.append(',');
-            String c = cols[i] == null ? "" : cols[i];
-            if (c.contains(",") || c.contains("\"") || c.contains("\n") || c.contains("\r")) {
-                sb.append('"').append(c.replace("\"", "\"\"")).append('"');
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
     }
 
     private static void printMergeSummaryTable(List<MergeResult> results) {
@@ -729,16 +715,6 @@ public class MergeEngine {
         }
     }
 
-    private static int countLines(Path path) {
-        if (path == null || !Files.exists(path)) return 0;
-        try {
-            List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
-            return lines.size();
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
     public static String buildSizeSummary(long exBytes, long mgBytes, int exLines, int mgLines) {
         long dBytes = mgBytes - exBytes;
         int dLines = mgLines - exLines;
@@ -762,12 +738,6 @@ public class MergeEngine {
         int exp = (int) (Math.log(abs) / Math.log(1024));
         char pre = "KMGTPE".charAt(exp - 1);
         return String.format(Locale.US, "%s%.1f %cB", sign, abs / Math.pow(1024, exp), pre);
-    }
-
-    private static String truncate(String str, int maxLen) {
-        if (str == null) return "";
-        if (str.length() <= maxLen) return str;
-        return str.substring(0, maxLen - 3) + "...";
     }
 
     private static Set<String> scanRelativeFiles(Path dir) throws IOException {

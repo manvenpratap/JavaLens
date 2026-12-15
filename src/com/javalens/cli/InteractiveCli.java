@@ -5,6 +5,7 @@ import com.javalens.JavaAnalyzer;
 import com.javalens.engine.CompareEngine;
 import com.javalens.engine.MergeEngine;
 import com.javalens.engine.ReportGenerator;
+import com.javalens.parser.ParserUtil;
 import com.javalens.web.WebServer;
 
 import java.io.*;
@@ -321,8 +322,8 @@ public class InteractiveCli {
         Path attrFile = Paths.get(outDir).resolve("java_attributes.csv");
         Path methFile = Paths.get(outDir).resolve("java_methods.csv");
 
-        int attrCount = Math.max(0, countLines(attrFile) - 1);
-        int methCount = Math.max(0, countLines(methFile) - 1);
+        int attrCount = Math.max(0, ParserUtil.countLines(attrFile) - 1);
+        int methCount = Math.max(0, ParserUtil.countLines(methFile) - 1);
 
         Map<String, String> summary = new LinkedHashMap<>();
         summary.put("Output Run", CliTheme.c(CliTheme.SKY, CliTheme.truncatePath(outDir, 56)));
@@ -340,8 +341,8 @@ public class InteractiveCli {
         Path attrDiffFile = Paths.get(outDir).resolve("comparison_attributes.csv");
         Path methDiffFile = Paths.get(outDir).resolve("comparison_methods.csv");
 
-        int attrChanges = Math.max(0, countLines(attrDiffFile) - 1);
-        int methChanges = Math.max(0, countLines(methDiffFile) - 1);
+        int attrChanges = Math.max(0, ParserUtil.countLines(attrDiffFile) - 1);
+        int methChanges = Math.max(0, ParserUtil.countLines(methDiffFile) - 1);
 
         Map<String, String> summary = new LinkedHashMap<>();
         summary.put("Output Run",     CliTheme.c(CliTheme.SKY, CliTheme.truncatePath(outDir, 56)));
@@ -417,17 +418,6 @@ public class InteractiveCli {
             return Math.max(1, Integer.parseInt(threadStr));
         } catch (NumberFormatException e) {
             return Runtime.getRuntime().availableProcessors();
-        }
-    }
-
-    private static int countLines(Path path) {
-        if (!Files.exists(path)) return 0;
-        try (BufferedReader reader = Files.newBufferedReader(path)) {
-            int lines = 0;
-            while (reader.readLine() != null) lines++;
-            return lines;
-        } catch (IOException e) {
-            return 0;
         }
     }
 
