@@ -4,9 +4,15 @@ import com.javalens.model.JavaModel;
 import com.javalens.model.MethodModel;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 public class ArchetypeClassifier {
+
+    private static final Pattern METHOD_PARAMS_SUFFIX = Pattern.compile("\\(.*\\)$");
+    private static final Pattern DG_METHOD_NAME = Pattern.compile("^[A-Z]{2,4}DG.*");
+    private static final int MAX_PATTERN_CACHE = 1024;
+    private static final Map<String, Pattern> PATTERN_CACHE = new ConcurrentHashMap<>();
 
     private static ArchetypeClassifier instance;
 
@@ -84,6 +90,7 @@ public class ArchetypeClassifier {
         this.currentPreset = preset != null && !preset.isBlank() ? preset.trim().toLowerCase() : "bancs";
         this.pojoIncludeStandardAccessors = pojoIncludeStandardAccessors;
         this.pojoCustomPatterns = pojoCustomPatterns != null ? pojoCustomPatterns : "get*, set*, is*, has*, with*";
+        PATTERN_CACHE.clear();
         
         List<ArchetypeRule> defaultRules = ArchetypePreset.getRulesForPreset(currentPreset);
         if (customRulesJson != null && !customRulesJson.trim().isEmpty()) {
@@ -143,7 +150,7 @@ public class ArchetypeClassifier {
      */
     public static String extractModule(String pkgOrFqn) {
         if (pkgOrFqn == null || pkgOrFqn.isBlank()) return "";
-        String clean = pkgOrFqn.replaceAll("\\(.*\\)$", "").trim();
+        String clean = METHOD_PARAMS_SUFFIX.matcher(pkgOrFqn).replaceAll("").trim();
         String[] parts = clean.split("\\.");
         if (parts.length == 0) return "";
 
@@ -212,7 +219,7 @@ public class ArchetypeClassifier {
                 if (pLower.equals("get*") || pLower.equals("set*") || pLower.equals("is*") || pLower.equals("has*")) continue;
                 String regexStr = "^" + Pattern.quote(pat).replace("*", "\\E.*\\Q") + "$";
                 try {
-                    if (Pattern.compile(regexStr, Pattern.CASE_INSENSITIVE).matcher(n).matches()) {
+                    if (getCachedPattern(regexStr).matcher(n).matches()) {
                         return true;
                     }
                 } catch (Exception ignored) {}
@@ -261,8 +268,11 @@ public class ArchetypeClassifier {
             }
         }
 
+        // Extract method set once per class instead of re-scanning per structural check
+        Set<String> methodsLower = extractMethodNamesLower(model);
+
         // 2. Check Persistent Class (has Get, Create, Modify/SModify/MModify methods, or PC_ convention)
-        if (isPersistentClass(model, className)) {
+        if (isPersistentClass(methodsLower, className)) {
             ArchetypeRule pcRule = findRuleByIdOrBadge("rule-bancs-pc", "PERSISTENT", ArchetypeRule.Target.CLASS);
             if (pcRule != null) {
                 model.setArchetype(pcRule.badge, pcRule.label, pcRule.category, pcRule.color);
@@ -271,8 +281,8 @@ public class ArchetypeClassifier {
         }
 
         // 3. Check Data Getter Class & 4 Structural Subtypes (Simple, Paging, Cursor, Paging Cursor)
-        if (isDataGetterClass(model, className, pkg, fullFqn)) {
-            String subtype = getDataGetterSubtype(model, className);
+        if (isDataGetterClass(methodsLower, className, pkg, fullFqn)) {
+            String subtype = getDataGetterSubtype(methodsLower, className);
             String targetId = "rule-bancs-dg-simple";
             String defBadge = "DG-SIMPLE";
             String defLabel = "Simple Data Getter";
@@ -331,15 +341,14 @@ public class ArchetypeClassifier {
         if (model == null) return set;
         for (MethodModel m : model.getMethods()) {
             if (m != null && m.name != null && !m.name.isBlank()) {
-                set.add(m.name.replaceAll("\\(.*\\)$", "").trim().toLowerCase());
+                set.add(METHOD_PARAMS_SUFFIX.matcher(m.name).replaceAll("").trim().toLowerCase());
             }
         }
         return set;
     }
 
-    private boolean isPersistentClass(JavaModel model, String className) {
+    private boolean isPersistentClass(Set<String> methods, String className) {
         if (isMessageObjectName(className)) return false;
-        Set<String> methods = extractMethodNamesLower(model);
         boolean hasGet = methods.contains("get");
         boolean hasCreate = methods.contains("create");
         boolean hasModify = methods.contains("modify") || methods.contains("smodify")
@@ -348,9 +357,8 @@ public class ArchetypeClassifier {
         return methods.isEmpty() && className.toUpperCase().startsWith("PC_");
     }
 
-    private boolean isDataGetterClass(JavaModel model, String className, String pkg, String fqn) {
+    private boolean isDataGetterClass(Set<String> methods, String className, String pkg, String fqn) {
         if (isMessageObjectName(className)) return false;
-        Set<String> methods = extractMethodNamesLower(model);
         if (methods.contains("create") && (methods.contains("modify") || methods.contains("smodify")
                 || methods.contains("mmodify") || methods.contains("mmodidy"))) {
             return false;
@@ -361,7 +369,7 @@ public class ArchetypeClassifier {
         if (hasModPrefix || upper.endsWith("DG") || upper.contains("DG")
                 || upper.endsWith("GETTER") || upper.endsWith("DATAGETTER")
                 || upper.endsWith("GRABBER") || upper.endsWith("DATAGRABBER")
-                || upper.matches("^[A-Z]{2,4}DG.*")) {
+                || DG_METHOD_NAME.matcher(upper).matches()) {
             return true;
         }
         boolean isCursor = methods.contains("open") && methods.contains("fetch") && methods.contains("close");
@@ -369,8 +377,7 @@ public class ArchetypeClassifier {
         return isCursor || isPaging;
     }
 
-    private String getDataGetterSubtype(JavaModel model, String className) {
-        Set<String> methods = extractMethodNamesLower(model);
+    private String getDataGetterSubtype(Set<String> methods, String className) {
         boolean isCursor = methods.contains("open") && methods.contains("fetch") && methods.contains("close");
         boolean isPaging = methods.contains("getmfwd") && methods.contains("getmbwd");
         if (isCursor && isPaging) return "PAGE_CURSOR";
@@ -463,7 +470,7 @@ public class ArchetypeClassifier {
         String mod = extractModule(pkg != null && !pkg.isBlank() ? pkg : method.className);
         boolean isDgNamedMethod = method.name != null && (
                 (!mod.isEmpty() && method.name.toUpperCase().startsWith(mod + "DG"))
-                || method.name.toUpperCase().matches("^[A-Z]{2,4}DG.*"));
+                || DG_METHOD_NAME.matcher(method.name.toUpperCase()).matches());
 
         if (anns.contains("@generated") || anns.contains("generated") || anns.contains("mastercraft")) {
             method.mastercraftGenerated = true;
@@ -571,7 +578,7 @@ public class ArchetypeClassifier {
         if (resolved.startsWith("/") && resolved.endsWith("/")) {
             try {
                 String rx = resolved.substring(1, resolved.length() - 1);
-                Pattern p = Pattern.compile(rx, Pattern.CASE_INSENSITIVE);
+                Pattern p = getCachedPattern(rx);
                 return p.matcher(name).find() || (fqn != null && p.matcher(fqn).find());
             } catch (Exception e) {
                 return false;
@@ -580,7 +587,7 @@ public class ArchetypeClassifier {
 
         if (matchType == ArchetypeRule.MatchType.REGEX) {
             try {
-                Pattern p = Pattern.compile(resolved, Pattern.CASE_INSENSITIVE);
+                Pattern p = getCachedPattern(resolved);
                 return p.matcher(name).find() || (fqn != null && p.matcher(fqn).find());
             } catch (Exception e) {
                 return false;
@@ -590,7 +597,7 @@ public class ArchetypeClassifier {
         if (resolved.contains("*") || matchType == ArchetypeRule.MatchType.GLOB) {
             String regexStr = "^" + Pattern.quote(resolved).replace("*", "\\E.*\\Q") + "$";
             try {
-                Pattern p = Pattern.compile(regexStr, Pattern.CASE_INSENSITIVE);
+                Pattern p = getCachedPattern(regexStr);
                 return p.matcher(name).matches();
             } catch (Exception e) {
                 return false;
@@ -614,6 +621,13 @@ public class ArchetypeClassifier {
         }
 
         return nLower.startsWith(rLower);
+    }
+
+    private static Pattern getCachedPattern(String regex) {
+        if (PATTERN_CACHE.size() > MAX_PATTERN_CACHE) {
+            PATTERN_CACHE.clear();
+        }
+        return PATTERN_CACHE.computeIfAbsent(regex, rx -> Pattern.compile(rx, Pattern.CASE_INSENSITIVE));
     }
 
     private ArchetypeRule findRuleByIdOrBadge(String id, String badge, ArchetypeRule.Target target) {

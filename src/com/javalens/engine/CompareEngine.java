@@ -192,11 +192,12 @@ public class CompareEngine {
 
     private static Map<String, Path> scanJavaFiles(Path dir) throws IOException {
         Map<String, Path> fileMap = new HashMap<>();
-        Files.walkFileTree(dir, new SimpleFileVisitor<>() {
+        Path normalizedDir = dir.toAbsolutePath().normalize();
+        Files.walkFileTree(normalizedDir, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
                 if (file.toString().endsWith(".java")) {
-                    String rel = dir.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize()).toString().replace('\\', '/');
+                    String rel = normalizedDir.relativize(file.toAbsolutePath().normalize()).toString().replace('\\', '/');
                     fileMap.put(rel, file);
                 }
                 return FileVisitResult.CONTINUE;

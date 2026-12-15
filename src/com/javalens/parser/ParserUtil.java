@@ -8,31 +8,41 @@ import com.sun.source.tree.*;
 import com.sun.source.util.*;
 import javax.tools.*;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class ParserUtil {
 
+    private static final JavaCompiler SYSTEM_COMPILER = ToolProvider.getSystemJavaCompiler();
+    // ThreadLocal StandardJavaFileManager reuses JDK module/boot state across files on the same worker
+    private static final ThreadLocal<StandardJavaFileManager> THREAD_FILE_MANAGER =
+            ThreadLocal.withInitial(() -> SYSTEM_COMPILER != null
+                    ? SYSTEM_COMPILER.getStandardFileManager(null, null, StandardCharsets.UTF_8)
+                    : null);
+
     public static JavaModel parseFile(Path file, Path root) throws Exception {
-        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        if (compiler == null)
+        if (SYSTEM_COMPILER == null)
             throw new IllegalStateException("No system Java compiler — run with a JDK, not just a JRE.");
 
-        StandardJavaFileManager fm = compiler.getStandardFileManager(null, null, null);
-        Iterable<? extends JavaFileObject> units = fm.getJavaFileObjectsFromPaths(List.of(file));
+        String rawSource = Files.exists(file) ? Files.readString(file) : "";
+        StandardJavaFileManager fm = THREAD_FILE_MANAGER.get();
+        JavaFileObject memUnit = new SimpleJavaFileObject(file.toUri(), JavaFileObject.Kind.SOURCE) {
+            @Override
+            public CharSequence getCharContent(boolean ignoreEncodingErrors) {
+                return rawSource;
+            }
+        };
 
-        JavacTask task = (JavacTask) compiler.getTask(
-                Writer.nullWriter(), fm, d -> {}, null, null, units);
+        JavacTask task = (JavacTask) SYSTEM_COMPILER.getTask(
+                Writer.nullWriter(), fm, d -> {}, null, null, List.of(memUnit));
 
         Iterable<? extends CompilationUnitTree> trees = task.parse();
         Trees treeUtils = Trees.instance(task);
         SourcePositions sourcePos = treeUtils.getSourcePositions();
-        String rawSource = Files.exists(file) ? Files.readString(file) : "";
-        fm.close();
 
         String relPath = root == null ? file.getFileName().toString() 
                                       : root.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize()).toString().replace('\\', '/');
@@ -80,21 +90,42 @@ public class ParserUtil {
                         String anns    = annotations(mt.getModifiers());
                         String kind    = isCtor ? "constructor" : "method";
 
-                        // Parameters: "Type name, Type name"
-                        String params = mt.getParameters().stream()
-                                          .map(p -> p.getType() + " " + p.getName())
-                                          .collect(Collectors.joining(", "));
+                        List<? extends VariableTree> paramList = mt.getParameters();
+                        int pCount = paramList.size();
+                        String params;
+                        String paramTypes;
+                        if (pCount == 0) {
+                            params = "";
+                            paramTypes = "";
+                        } else {
+                            StringBuilder pBuf = new StringBuilder(pCount * 16);
+                            StringBuilder tBuf = new StringBuilder(pCount * 10);
+                            for (int pi = 0; pi < pCount; pi++) {
+                                VariableTree p = paramList.get(pi);
+                                String pt = String.valueOf(p.getType());
+                                if (pi > 0) {
+                                    pBuf.append(", ");
+                                    tBuf.append(',');
+                                }
+                                pBuf.append(pt).append(' ').append(p.getName());
+                                tBuf.append(pt);
+                            }
+                            params = pBuf.toString();
+                            paramTypes = tBuf.toString();
+                        }
 
-                        // Types-only signature for overload identification: "Type,Type"
-                        String paramTypes = mt.getParameters().stream()
-                                              .map(p -> p.getType().toString())
-                                              .collect(Collectors.joining(","));
-
-                        int pCount = mt.getParameters().size();
-
-                        String throwsList = mt.getThrows().stream()
-                                              .map(Object::toString)
-                                              .collect(Collectors.joining(", "));
+                        List<? extends ExpressionTree> throwsExprs = mt.getThrows();
+                        String throwsList;
+                        if (throwsExprs.isEmpty()) {
+                            throwsList = "";
+                        } else {
+                            StringBuilder thBuf = new StringBuilder();
+                            for (int ti = 0; ti < throwsExprs.size(); ti++) {
+                                if (ti > 0) thBuf.append(", ");
+                                thBuf.append(throwsExprs.get(ti).toString());
+                            }
+                            throwsList = thBuf.toString();
+                        }
 
                         MethodModel mm = new MethodModel(
                             relPath, pkg, className, mname, rtype, mods,
@@ -207,11 +238,10 @@ public class ParserUtil {
         }
         String snippet = leading + rawSource.substring(s, e);
 
-        // Detect whether method sits inside an enclosing [mcStart .. mcEnd] block or carries the marker directly
+        // Detect whether method sits inside an enclosing [mcStart .. mcEnd] block without prefix allocation
         if (mcStart != null && !mcStart.isEmpty()) {
-            String prefix = rawSource.substring(0, s);
-            int lastStart = prefix.lastIndexOf(mcStart);
-            int lastEnd = (mcEnd != null && !mcEnd.isEmpty()) ? prefix.lastIndexOf(mcEnd) : -1;
+            int lastStart = s > 0 ? rawSource.lastIndexOf(mcStart, s - 1) : -1;
+            int lastEnd = (s > 0 && mcEnd != null && !mcEnd.isEmpty()) ? rawSource.lastIndexOf(mcEnd, s - 1) : -1;
             if (lastStart > lastEnd || snippet.contains(mcStart) || (mcEnd != null && !mcEnd.isEmpty() && snippet.contains(mcEnd))) {
                 mm.inMastercraftMarkerBlock = true;
             }
@@ -267,17 +297,26 @@ public class ParserUtil {
     // ── AST extraction helpers ────────────────────────────────────────────────
 
     private static String modifiers(ModifiersTree modTree) {
-        if (modTree == null) return "";
-        return modTree.getFlags().stream()
-                      .map(f -> f.name().toLowerCase())
-                      .collect(Collectors.joining(" "));
+        if (modTree == null || modTree.getFlags().isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        boolean first = true;
+        for (javax.lang.model.element.Modifier f : modTree.getFlags()) {
+            if (!first) sb.append(' ');
+            first = false;
+            sb.append(f.name().toLowerCase());
+        }
+        return sb.toString();
     }
 
     private static String annotations(ModifiersTree modTree) {
-        if (modTree == null) return "";
-        return modTree.getAnnotations().stream()
-                      .map(a -> a.toString().trim())
-                      .collect(Collectors.joining(" "));
+        if (modTree == null || modTree.getAnnotations().isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        List<? extends AnnotationTree> anns = modTree.getAnnotations();
+        for (int i = 0; i < anns.size(); i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(anns.get(i).toString().trim());
+        }
+        return sb.toString();
     }
 
     private static String truncate(String s, int max) {
@@ -294,32 +333,52 @@ public class ParserUtil {
             String headerLine = br.readLine();
             if (headerLine == null) return "[]";
             String[] headers = parseCsvLine(headerLine);
-            
-            StringBuilder sb = new StringBuilder();
-            sb.append("[\n");
+
+            StringBuilder sb = new StringBuilder(4096);
+            sb.append('[');
             String line;
             boolean first = true;
             while ((line = br.readLine()) != null) {
                 String[] cols = parseCsvLine(line);
-                if (!first) sb.append(",\n");
+                if (!first) sb.append(',');
                 first = false;
-                
-                sb.append("  {");
+
+                sb.append('{');
                 for (int i = 0; i < headers.length; i++) {
                     String val = i < cols.length ? cols[i] : "";
-                    String escapedVal = val.replace("\\", "\\\\")
-                                           .replace("\"", "\\\"")
-                                           .replace("\n", "\\n")
-                                           .replace("\r", "\\r");
-                    sb.append("\"").append(headers[i]).append("\": \"").append(escapedVal).append("\"");
-                    if (i < headers.length - 1) sb.append(", ");
+                    sb.append('"');
+                    appendJsonEscaped(sb, headers[i]);
+                    sb.append("\":\"");
+                    appendJsonEscaped(sb, val);
+                    sb.append('"');
+                    if (i < headers.length - 1) sb.append(',');
                 }
-                sb.append("}");
+                sb.append('}');
             }
-            sb.append("\n]");
+            sb.append(']');
             return sb.toString();
         } catch (IOException e) {
             return "[]";
+        }
+    }
+
+    private static void appendJsonEscaped(StringBuilder sb, String s) {
+        if (s == null || s.isEmpty()) return;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '\\': sb.append("\\\\"); break;
+                case '"': sb.append("\\\""); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        sb.append(c);
+                    }
+            }
         }
     }
 

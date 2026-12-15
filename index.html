@@ -2660,6 +2660,8 @@
         let compareChangesOnly = false;
         let currentDiffHunkIndex = -1;
         let activeReportData = [];
+        let reportRenderLimit = 300;
+        const sourceHighlightCache = new Map();
         let activeRawSourceCode = '';
         let activeController = null;
         let lastFocusedTrigger = null;
@@ -3409,32 +3411,46 @@
         });
 
         /* ── Syntax Highlighting & Source Viewer (300ms-Delayed Skeleton) ───── */
+        const RX_JAVA_STR = /("(\\"|[^"])*"|'(\\['\\]|[^'\\])')/g;
+        const RX_JAVA_CMT = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)/g;
+        const RX_JAVA_KW = /\b(abstract|assert|break|case|catch|class|const|continue|default|do|else|enum|extends|final|finally|for|if|implements|import|instanceof|interface|new|package|private|protected|public|record|return|static|super|switch|synchronized|this|throw|throws|try|var|volatile|while)\b/g;
+        const RX_JAVA_LIT = /\b(true|false|null)\b/g;
+        const RX_JAVA_TYPE = /\b(void|boolean|byte|short|int|long|float|double|char|String|Object|List|Map|Set|Optional|Path)\b/g;
+        const RX_JAVA_ANN = /(@[a-zA-Z_][a-zA-Z0-9_]*)/g;
+        const RX_JAVA_MARKER = /START_MERGE|END_MERGE/i;
+
         function highlightJava(code) {
             if (!code) return '';
+            if (code.length < 150000 && sourceHighlightCache.has(code)) {
+                return sourceHighlightCache.get(code);
+            }
             const strings = [];
             const comments = [];
-            let processed = code.replace(/("(\\"|[^"])*"|'(\\['\\]|[^'\\])')/g, (m) => {
+            let processed = code.replace(RX_JAVA_STR, (m) => {
                 strings.push(m);
                 return `___JSTR_${strings.length - 1}___`;
             });
-            processed = processed.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*)/g, (m) => {
+            processed = processed.replace(RX_JAVA_CMT, (m) => {
                 comments.push(m);
                 return `___JCMT_${comments.length - 1}___`;
             });
             processed = escapeHTML(processed);
-            const keywords = 'abstract|assert|break|case|catch|class|const|continue|default|do|else|enum|extends|final|finally|for|if|implements|import|instanceof|interface|new|package|private|protected|public|record|return|static|super|switch|synchronized|this|throw|throws|try|var|volatile|while';
-            processed = processed.replace(new RegExp(`\\b(${keywords})\\b`, 'g'), '<span class="tok-kw">$1</span>');
-            processed = processed.replace(/\b(true|false|null)\b/g, '<span class="tok-lit">$1</span>');
-            processed = processed.replace(/\b(void|boolean|byte|short|int|long|float|double|char|String|Object|List|Map|Set|Optional|Path)\b/g, '<span class="tok-type">$1</span>');
-            processed = processed.replace(/(@[a-zA-Z_][a-zA-Z0-9_]*)/g, '<span class="tok-ann">$1</span>');
+            processed = processed.replace(RX_JAVA_KW, '<span class="tok-kw">$1</span>');
+            processed = processed.replace(RX_JAVA_LIT, '<span class="tok-lit">$1</span>');
+            processed = processed.replace(RX_JAVA_TYPE, '<span class="tok-type">$1</span>');
+            processed = processed.replace(RX_JAVA_ANN, '<span class="tok-ann">$1</span>');
             processed = processed.replace(/___JCMT_(\d+)___/g, (_, i) => {
                 const c = comments[Number(i)];
-                if (/START_MERGE|END_MERGE/i.test(c)) {
+                if (RX_JAVA_MARKER.test(c)) {
                     return `<span class="badge badge-emerald">${escapeHTML(c)}</span>`;
                 }
                 return `<span class="tok-cmt">${escapeHTML(c)}</span>`;
             });
             processed = processed.replace(/___JSTR_(\d+)___/g, (_, i) => `<span class="tok-str">${escapeHTML(strings[Number(i)])}</span>`);
+            if (code.length < 150000) {
+                if (sourceHighlightCache.size > 40) sourceHighlightCache.clear();
+                sourceHighlightCache.set(code, processed);
+            }
             return processed;
         }
 
@@ -3815,18 +3831,20 @@
         function renderReportTable(reportData) {
             if (!Array.isArray(reportData) || reportData.length === 0) return;
             activeReportData = reportData;
+            reportRenderLimit = 300;
             document.getElementById('report-total-members').textContent = String(reportData.length);
             document.getElementById('report-newly-added').textContent = String(reportData.filter(r => (r.status || '').toUpperCase() === 'NEWLY_ADDED').length);
             document.getElementById('report-original').textContent = String(reportData.filter(r => ['ORIGINAL', 'UNCHANGED'].includes((r.status || '').toUpperCase())).length);
             document.getElementById('report-modified').textContent = String(reportData.filter(r => ['MODIFIED_BY_MERGE', 'MODIFIED'].includes((r.status || '').toUpperCase())).length);
             document.getElementById('report-summary').style.display = 'grid';
             document.getElementById('report-table-container').style.display = 'block';
-            filterReportTable();
+            filterReportTable(true);
         }
 
-        function filterReportTable() {
+        function filterReportTable(preserveLimit = false) {
             const tbody = document.getElementById('report-table-body');
             if (!tbody) return;
+            if (!preserveLimit) reportRenderLimit = 300;
             const q = (document.getElementById('report-filter')?.value || '').toLowerCase().trim();
             const sf = (document.getElementById('report-status-filter')?.value || '').toUpperCase().trim();
             const filtered = activeReportData.filter(r => (!sf || (r.status || '').toUpperCase() === sf) && (!q || `${r.file} ${r.class} ${r.member_name} ${r.type}`.toLowerCase().includes(q)));
@@ -3835,8 +3853,9 @@
                 tbody.innerHTML = `<tr><td colspan="10" class="td-empty-note">No matching rows. <button type="button" class="btn btn-sm" onclick="fillInput('report-filter','');document.getElementById('report-status-filter').value='';filterReportTable()">Clear Filters</button></td></tr>`;
                 return;
             }
+            const visibleSlice = filtered.slice(0, reportRenderLimit);
             const frag = document.createDocumentFragment();
-            filtered.forEach(r => {
+            visibleSlice.forEach(r => {
                 const tr = document.createElement('tr');
                 const st = (r.status || '').toUpperCase();
                 const cls = st === 'NEWLY_ADDED' ? 'badge-emerald' : st.includes('MODIFIED') ? 'badge-amber' : st === 'REMOVED' ? 'badge-rose' : '';
@@ -3854,6 +3873,21 @@
                 `;
                 frag.appendChild(tr);
             });
+            if (filtered.length > reportRenderLimit) {
+                const moreTr = document.createElement('tr');
+                const moreTd = document.createElement('td');
+                moreTd.colSpan = 10;
+                moreTd.className = 'td-empty-note';
+                const remaining = filtered.length - reportRenderLimit;
+                const moreBtn = document.createElement('button');
+                moreBtn.type = 'button';
+                moreBtn.className = 'btn btn-sm';
+                moreBtn.textContent = `Show next 300 of ${remaining} remaining rows`;
+                moreBtn.addEventListener('click', () => { reportRenderLimit += 300; filterReportTable(true); });
+                moreTd.appendChild(moreBtn);
+                moreTr.appendChild(moreTd);
+                frag.appendChild(moreTr);
+            }
             tbody.appendChild(frag);
         }
 

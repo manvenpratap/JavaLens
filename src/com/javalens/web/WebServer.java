@@ -23,6 +23,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.zip.GZIPOutputStream;
 
 public class WebServer {
 
@@ -60,7 +62,8 @@ public class WebServer {
         server.createContext("/api/report-download", new ReportDownloadHandler());
         server.createContext("/api/file", new FileContentHandler());
         server.createContext("/api/archetypes", new ArchetypesHandler());
-        server.setExecutor(null); // default executor
+        int poolSize = Math.max(4, Math.min(16, Runtime.getRuntime().availableProcessors() * 2));
+        server.setExecutor(Executors.newFixedThreadPool(poolSize));
         server.start();
         System.out.println("=================================================");
         System.out.println("  JavaLens Web GUI server active!");
@@ -86,14 +89,10 @@ public class WebServer {
                 }
 
                 if (content != null) {
-                    exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
                     exchange.getResponseHeaders().set("Cache-Control", "no-cache, no-store, must-revalidate");
                     exchange.getResponseHeaders().set("Pragma", "no-cache");
                     exchange.getResponseHeaders().set("Expires", "0");
-                    exchange.sendResponseHeaders(200, content.length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(content);
-                    os.close();
+                    sendBytesResponse(exchange, 200, "text/html; charset=utf-8", content);
                 } else {
                     sendTextResponse(exchange, 404, "index.html not found.");
                 }
@@ -156,11 +155,8 @@ public class WebServer {
             } else {
                 content = "window.javaLensReportData = null;".getBytes(StandardCharsets.UTF_8);
             }
-            exchange.getResponseHeaders().set("Content-Type", "application/javascript; charset=utf-8");
-            exchange.sendResponseHeaders(200, content.length);
-            OutputStream os = exchange.getResponseBody();
-            os.write(content);
-            os.close();
+            exchange.getResponseHeaders().set("Cache-Control", "no-cache");
+            sendBytesResponse(exchange, 200, "application/javascript; charset=utf-8", content);
         }
     }
 
@@ -807,10 +803,14 @@ public class WebServer {
                 file = new File(".", filePath.trim());
             }
             if (!file.exists() || !file.isFile()) {
-                try {
-                    final String searchName = new File(filePath.trim()).getName();
-                    java.util.Optional<Path> found = Files.walk(Paths.get("."))
-                        .filter(p -> Files.isRegularFile(p) && p.getFileName().toString().equals(searchName))
+                final String searchName = new File(filePath.trim()).getName();
+                try (java.util.stream.Stream<Path> walk = Files.walk(Paths.get("."))) {
+                    java.util.Optional<Path> found = walk
+                        .filter(p -> {
+                            String s = p.toString();
+                            return !s.contains("test_out") && !s.contains("java_analysis_output") && !s.contains(".git")
+                                    && Files.isRegularFile(p) && p.getFileName().toString().equals(searchName);
+                        })
                         .findFirst();
                     if (found.isPresent()) {
                         file = found.get().toFile();
@@ -822,12 +822,8 @@ public class WebServer {
                 try (InputStream is = WebServer.class.getResourceAsStream(resPath)) {
                     if (is != null) {
                         byte[] resContent = is.readAllBytes();
-                        exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
                         exchange.getResponseHeaders().set("Cache-Control", "no-cache");
-                        exchange.sendResponseHeaders(200, resContent.length);
-                        OutputStream os = exchange.getResponseBody();
-                        os.write(resContent);
-                        os.close();
+                        sendBytesResponse(exchange, 200, "text/plain; charset=utf-8", resContent);
                         return;
                     }
                 } catch (Exception ignored) {}
@@ -836,12 +832,8 @@ public class WebServer {
                 return;
             }
             byte[] content = Files.readAllBytes(file.toPath());
-            exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
             exchange.getResponseHeaders().set("Cache-Control", "no-cache");
-            exchange.sendResponseHeaders(200, content.length);
-            OutputStream os = exchange.getResponseBody();
-            os.write(content);
-            os.close();
+            sendBytesResponse(exchange, 200, "text/plain; charset=utf-8", content);
         }
     }
 
@@ -911,6 +903,25 @@ public class WebServer {
             }
         }
         return result;
+    }
+
+    private static void sendBytesResponse(HttpExchange exchange, int status, String contentType, byte[] raw) throws IOException {
+        exchange.getResponseHeaders().set("Content-Type", contentType);
+        exchange.getResponseHeaders().set("Vary", "Accept-Encoding");
+        String acceptEnc = exchange.getRequestHeaders().getFirst("Accept-Encoding");
+        byte[] payload = raw;
+        if (raw.length >= 1024 && acceptEnc != null && acceptEnc.toLowerCase().contains("gzip")) {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(Math.max(256, raw.length / 4));
+            try (GZIPOutputStream gz = new GZIPOutputStream(baos)) {
+                gz.write(raw);
+            }
+            payload = baos.toByteArray();
+            exchange.getResponseHeaders().set("Content-Encoding", "gzip");
+        }
+        exchange.sendResponseHeaders(status, payload.length);
+        OutputStream os = exchange.getResponseBody();
+        os.write(payload);
+        os.close();
     }
 
     private static void sendTextResponse(HttpExchange exchange, int status, String text) throws IOException {
