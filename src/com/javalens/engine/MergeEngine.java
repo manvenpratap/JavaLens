@@ -706,6 +706,12 @@ public class MergeEngine {
                 String badge = meth.getArchetypeBadge();
                 counts.put(badge, counts.getOrDefault(badge, 0) + 1);
             }
+            for (AttributeModel attr : m.getAttributes()) {
+                String badge = attr.getArchetypeBadge();
+                if (!"ATTR".equals(badge)) {
+                    counts.put(badge, counts.getOrDefault(badge, 0) + 1);
+                }
+            }
             if (counts.isEmpty()) return "0 archetypes";
             List<String> list = new ArrayList<>();
             counts.forEach((k, v) -> list.add(v + " " + k));

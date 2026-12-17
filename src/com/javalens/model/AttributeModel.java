@@ -10,6 +10,16 @@ public class AttributeModel {
     public final String annotations;
     public final String initializer;
 
+    // Archetype & Mastercraft Classification Fields
+    public String archetypeBadge = "ATTR";
+    public String archetypeLabel = "Custom Attribute";
+    public String archetypeCategory = "GENERAL";
+    public String archetypeColor = "#64748b";
+    public boolean mastercraftGenerated = false;
+    public String mastercraftReason = "NONE";
+    public transient String sourceContext = "";
+    public transient boolean inMastercraftMarkerBlock = false;
+
     public AttributeModel(String file, String packageName, String className, String name,
                           String type, String modifiers, String annotations, String initializer) {
         this.file = file;
@@ -20,6 +30,46 @@ public class AttributeModel {
         this.modifiers = modifiers;
         this.annotations = annotations;
         this.initializer = initializer;
+    }
+
+    public String getArchetypeBadge() {
+        return archetypeBadge != null && !archetypeBadge.isEmpty() ? archetypeBadge : "ATTR";
+    }
+
+    public String getArchetypeLabel() {
+        return archetypeLabel != null && !archetypeLabel.isEmpty() ? archetypeLabel : "Custom Attribute";
+    }
+
+    public String getArchetypeCategory() {
+        return archetypeCategory != null && !archetypeCategory.isEmpty() ? archetypeCategory : "GENERAL";
+    }
+
+    public String getArchetypeColor() {
+        return archetypeColor != null && !archetypeColor.isEmpty() ? archetypeColor : "#64748b";
+    }
+
+    public String getMastercraftFlag() {
+        return mastercraftGenerated ? "YES" : "NO";
+    }
+
+    public String getMastercraftReason() {
+        return mastercraftReason != null && !mastercraftReason.isEmpty() ? mastercraftReason : "NONE";
+    }
+
+    public String getPrimaryKeyFlag() {
+        return isPrimaryKey() ? "YES" : "NO";
+    }
+
+    public String getMandatoryFlag() {
+        return isMandatory() ? "YES" : "NO";
+    }
+
+    public String[] toCsvRow(String relPath, String pkg) {
+        return new String[]{
+            relPath, pkg, className, name, type, modifiers, annotations, initializer,
+            getArchetypeBadge(), getArchetypeLabel(), getArchetypeCategory(), getArchetypeColor(),
+            getPrimaryKeyFlag(), getMandatoryFlag(), getMastercraftFlag(), getMastercraftReason()
+        };
     }
 
     public boolean isPrimaryKey() {

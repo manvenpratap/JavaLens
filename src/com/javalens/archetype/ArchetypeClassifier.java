@@ -1,5 +1,6 @@
 package com.javalens.archetype;
 
+import com.javalens.model.AttributeModel;
 import com.javalens.model.JavaModel;
 import com.javalens.model.MethodModel;
 
@@ -229,13 +230,104 @@ public class ArchetypeClassifier {
     }
 
     /**
-     * Classifies a class model and all of its methods, and assigns archetypes & merger policies.
+     * Classifies a class model, its attributes, and all of its methods, assigning archetypes and merger policies.
      */
     public void classify(JavaModel model) {
         if (model == null) return;
         classifyClass(model);
+        boolean hasExplicitMarkers = hasAnyMastercraftMarkers(model);
+        Map<String, AttributeModel> attrIndex = new HashMap<>();
+        for (AttributeModel a : model.getAttributes()) {
+            classifyAttribute(a, model, hasExplicitMarkers);
+            if (a.name != null && !a.name.isBlank()) {
+                attrIndex.put(a.name.toLowerCase(), a);
+            }
+        }
         for (MethodModel m : model.getMethods()) {
-            classifyMethod(m, model);
+            classifyMethod(m, model, attrIndex, hasExplicitMarkers);
+        }
+    }
+
+    private boolean hasAnyMastercraftMarkers(JavaModel model) {
+        for (AttributeModel a : model.getAttributes()) {
+            if (a != null && (a.inMastercraftMarkerBlock || matchesMastercraftMarker(a.sourceContext))) {
+                return true;
+            }
+        }
+        for (MethodModel m : model.getMethods()) {
+            if (m != null && (m.inMastercraftMarkerBlock || matchesMastercraftMarker(m.sourceContext))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Classifies an AttributeModel for Mastercraft marker origin, key/constant role, and configured attribute rules.
+     */
+    public void classifyAttribute(AttributeModel attr, JavaModel classModel, boolean hasExplicitMarkers) {
+        if (attr == null) return;
+        String anns = attr.annotations != null ? attr.annotations.toLowerCase() : "";
+        String mods = attr.modifiers != null ? attr.modifiers.toLowerCase() : "";
+        String cBadge = classModel != null ? classModel.getArchetypeBadge() : "";
+
+        if (anns.contains("@generated") || anns.contains("mastercraft") || anns.contains("generated")) {
+            attr.mastercraftGenerated = true;
+            attr.mastercraftReason = "GENERATOR_ANNOTATION";
+        } else if (attr.inMastercraftMarkerBlock || matchesMastercraftMarker(attr.sourceContext)) {
+            attr.mastercraftGenerated = true;
+            attr.mastercraftReason = "MASTERCRAFT_MARKER";
+        } else if (!hasExplicitMarkers && MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge)) {
+            attr.mastercraftGenerated = true;
+            attr.mastercraftReason = "MASTERCRAFT_ARCHETYPE";
+        } else {
+            attr.mastercraftGenerated = false;
+            attr.mastercraftReason = "NONE";
+        }
+
+        String aName = attr.name != null ? attr.name.trim() : "";
+        String pkg = classModel != null ? classModel.getPackageName() : attr.packageName;
+        String cName = classModel != null ? classModel.getSimpleClassName() : attr.className;
+        String fqn = (cName != null ? cName + "." : "") + aName;
+
+        for (ArchetypeRule rule : rules) {
+            if (!rule.enabled) continue;
+            if (rule.target != ArchetypeRule.Target.ATTRIBUTE && rule.target != ArchetypeRule.Target.ANY) continue;
+            if (matchesRule(aName, rule, fqn, pkg)) {
+                attr.archetypeBadge = rule.badge != null && !rule.badge.isBlank() ? rule.badge : rule.label.toUpperCase();
+                attr.archetypeLabel = rule.label;
+                attr.archetypeCategory = rule.category;
+                attr.archetypeColor = rule.color;
+                return;
+            }
+        }
+
+        boolean isStaticFinal = mods.contains("static") && mods.contains("final");
+        if (attr.isPrimaryKey()) {
+            attr.archetypeBadge = "PK-ATTR";
+            attr.archetypeLabel = attr.mastercraftGenerated ? "Mastercraft Primary Key" : "Primary Key Field";
+            attr.archetypeCategory = "PERSISTENCE";
+            attr.archetypeColor = "#6366f1";
+        } else if (isStaticFinal) {
+            attr.archetypeBadge = "CONST";
+            attr.archetypeLabel = attr.mastercraftGenerated ? "Mastercraft Constant" : "Class Constant";
+            attr.archetypeCategory = "CONSTANT";
+            attr.archetypeColor = "#8b5cf6";
+        } else if (attr.mastercraftGenerated) {
+            attr.archetypeBadge = "GEN-ATTR";
+            attr.archetypeLabel = "Mastercraft Attribute";
+            attr.archetypeCategory = "GENERATED_SCHEMA";
+            attr.archetypeColor = "#0ea5e9";
+        } else if (attr.isMandatory()) {
+            attr.archetypeBadge = "REQ-ATTR";
+            attr.archetypeLabel = "Mandatory Attribute";
+            attr.archetypeCategory = "DOMAIN_FIELD";
+            attr.archetypeColor = "#f59e0b";
+        } else {
+            attr.archetypeBadge = "ATTR";
+            attr.archetypeLabel = "Custom Attribute";
+            attr.archetypeCategory = "GENERAL";
+            attr.archetypeColor = "#64748b";
         }
     }
 
@@ -395,18 +487,50 @@ public class ArchetypeClassifier {
      * Classifies a MethodModel into an archetype and resolves its merger action.
      */
     public void classifyMethod(MethodModel method, JavaModel classModel) {
+        Map<String, AttributeModel> attrIndex = new HashMap<>();
+        if (classModel != null) {
+            for (AttributeModel a : classModel.getAttributes()) {
+                if (a != null && a.name != null && !a.name.isBlank()) {
+                    attrIndex.put(a.name.toLowerCase(), a);
+                }
+            }
+        }
+        classifyMethod(method, classModel, attrIndex, hasAnyMastercraftMarkers(classModel));
+    }
+
+    private void classifyMethod(MethodModel method, JavaModel classModel,
+                                Map<String, AttributeModel> attrIndex, boolean hasExplicitMarkers) {
         if (method == null) return;
         String mName = method.name != null ? method.name.trim() : "";
         String pkg = classModel != null ? classModel.getPackageName() : method.packageName;
         String className = classModel != null ? classModel.getSimpleClassName() : method.className;
         String fqn = (className != null ? className + "." : "") + mName;
+        AttributeModel linkedAttr = findLinkedAttribute(mName, attrIndex);
 
-        assignMethodArchetype(method, classModel, mName, pkg, fqn);
+        assignMethodArchetype(method, classModel, mName, pkg, fqn, linkedAttr);
         method.mergerAction = resolveMergerAction(method, classModel);
-        finalizeMethodOriginAndBody(method, classModel);
+        finalizeMethodOriginAndBody(method, classModel, linkedAttr, hasExplicitMarkers);
     }
 
-    private void assignMethodArchetype(MethodModel method, JavaModel classModel, String mName, String pkg, String fqn) {
+    private AttributeModel findLinkedAttribute(String methodName, Map<String, AttributeModel> attrIndex) {
+        if (methodName == null || attrIndex == null || attrIndex.isEmpty()) return null;
+        String clean = METHOD_PARAMS_SUFFIX.matcher(methodName).replaceAll("").trim();
+        for (String prefix : new String[]{"get", "set", "has", "is", "with"}) {
+            if (clean.length() > prefix.length() && clean.startsWith(prefix)) {
+                String stem = clean.substring(prefix.length()).toLowerCase();
+                AttributeModel exact = attrIndex.get(stem);
+                if (exact != null) return exact;
+                if (prefix.equals("is") || prefix.equals("has")) {
+                    AttributeModel prefixed = attrIndex.get(clean.toLowerCase());
+                    if (prefixed != null) return prefixed;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void assignMethodArchetype(MethodModel method, JavaModel classModel, String mName,
+                                       String pkg, String fqn, AttributeModel linkedAttr) {
         // 1. Check if it's a persistent lifecycle method (Get, Create, Modify/SModify/MModify on a Persistent class)
         if (classModel != null && "PERSISTENT".equals(classModel.getArchetypeBadge()) &&
                 (mName.equals("Get") || mName.equals("Create") || mName.equals("Modify")
@@ -418,12 +542,16 @@ public class ArchetypeClassifier {
             return;
         }
 
-        // 2. Check standard / configured POJO accessor
+        // 2. Check standard / configured POJO accessor (distinguishing Mastercraft vs Custom POJOs)
         if (isPojoConfigured(mName)) {
+            boolean inMarker = method.inMastercraftMarkerBlock || matchesMastercraftMarker(method.sourceContext);
+            boolean mcLinked = linkedAttr != null && linkedAttr.mastercraftGenerated;
             method.archetypeBadge = "POJO";
-            method.archetypeLabel = "Accessor / POJO";
+            method.archetypeLabel = (inMarker || mcLinked)
+                    ? "Mastercraft POJO Accessor"
+                    : (linkedAttr != null ? "Custom POJO Accessor" : "Accessor / POJO");
             method.archetypeCategory = "ACCESSOR";
-            method.archetypeColor = "#71717a";
+            method.archetypeColor = (inMarker || mcLinked) ? "#0ea5e9" : "#71717a";
             return;
         }
 
@@ -456,7 +584,8 @@ public class ArchetypeClassifier {
         "PERSISTENT", "DATA-GETTER", "DG-SIMPLE", "DG-PAGING", "DG-CURSOR", "DG-PAGE-CURS", "MSG-OBJECT"
     );
 
-    private void finalizeMethodOriginAndBody(MethodModel method, JavaModel classModel) {
+    private void finalizeMethodOriginAndBody(MethodModel method, JavaModel classModel,
+                                             AttributeModel linkedAttr, boolean hasExplicitMarkers) {
         if (!detectLogOnlyStubs && "LOG_ONLY_STUB".equals(method.stubReason)) {
             method.stub = false;
             method.stubReason = "NONE";
@@ -477,12 +606,18 @@ public class ArchetypeClassifier {
             method.mastercraftReason = "GENERATOR_ANNOTATION";
         } else if (MASTERCRAFT_METHOD_ARCHETYPES.contains(mBadge)
                 || isDgNamedMethod
-                || (MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge) && ("POJO".equals(mBadge) || "LIFECYCLE".equals(mBadge) || "DG-OP".equals(mBadge) || "CRUD".equals(mBadge)))) {
+                || (MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge) && ("LIFECYCLE".equals(mBadge) || "DG-OP".equals(mBadge) || "CRUD".equals(mBadge)))
+                || (!hasExplicitMarkers && MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge) && "POJO".equals(mBadge))) {
             method.mastercraftGenerated = true;
             method.mastercraftReason = "MASTERCRAFT_ARCHETYPE";
         } else if (method.inMastercraftMarkerBlock || matchesMastercraftMarker(method.sourceContext)) {
             method.mastercraftGenerated = true;
             method.mastercraftReason = "MASTERCRAFT_MARKER";
+        } else if ("POJO".equals(mBadge) && linkedAttr != null && linkedAttr.mastercraftGenerated) {
+            method.mastercraftGenerated = true;
+            method.mastercraftReason = "MASTERCRAFT_MARKER".equals(linkedAttr.mastercraftReason)
+                    ? "MASTERCRAFT_MARKER"
+                    : "MASTERCRAFT_ARCHETYPE";
         } else {
             method.mastercraftGenerated = false;
             method.mastercraftReason = "NONE";

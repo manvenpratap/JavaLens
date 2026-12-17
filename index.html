@@ -2879,6 +2879,7 @@
                                                             <option value="ALL">All Targets</option>
                                                             <option value="METHOD">Method</option>
                                                             <option value="CLASS">Class</option>
+                                                            <option value="ATTRIBUTE">Attribute</option>
                                                             <option value="ANY">Any</option>
                                                         </select>
                                                     </div>
@@ -2911,6 +2912,7 @@
                                                             <select id="ar-edit-target" class="select">
                                                                 <option value="METHOD">Method</option>
                                                                 <option value="CLASS">Class</option>
+                                                                <option value="ATTRIBUTE">Attribute</option>
                                                                 <option value="ANY">Any</option>
                                                             </select>
                                                         </div>
@@ -3548,7 +3550,15 @@
                     name: a.attribute_name,
                     type: a.attribute_type || 'Object',
                     mods: a.modifiers ? a.modifiers.split(' ').filter(Boolean) : [],
-                    init: a.initializer || '—'
+                    init: a.initializer || '—',
+                    archetypeBadge: a.archetype_badge || 'ATTR',
+                    archetypeLabel: a.archetype_label || 'Custom Attribute',
+                    archetypeCategory: a.archetype_category || 'GENERAL',
+                    archetypeColor: safeHexColor(a.archetype_color),
+                    isPrimaryKey: String(a.is_primary_key || '').toUpperCase() === 'YES',
+                    isMandatory: String(a.is_mandatory || '').toUpperCase() === 'YES',
+                    isMastercraft: String(a.is_mastercraft || '').toUpperCase() === 'YES',
+                    mastercraftReason: a.mastercraft_reason || 'NONE'
                 });
             });
 
@@ -3584,7 +3594,7 @@
                 document.getElementById('footer-run-label').textContent = `Run: ${mergedStore.activeRunFolder}`;
             }
 
-            renderOverviewBreakdown(methods);
+            renderOverviewBreakdown(methods, attrs);
             buildFileTree(filesData);
             updateDiffFileSelectors();
             if (mergedStore.report.length > 0) renderReportTable(mergedStore.report);
@@ -3592,7 +3602,7 @@
             if (mergedStore.archetypes) renderArchetypesUI(mergedStore.archetypes);
         }
 
-        function renderOverviewBreakdown(methods) {
+        function renderOverviewBreakdown(methods, attrs) {
             const host = document.getElementById('overview-breakdown');
             const totalLbl = document.getElementById('breakdown-total-label');
             if (!host) return;
@@ -3604,6 +3614,7 @@
             const counts = {};
             const colors = {};
             let mcCount = 0;
+            let mcAttrCount = 0;
             let stubCount = 0;
             let bizCount = 0;
             methods.forEach(m => {
@@ -3614,13 +3625,16 @@
                 if (String(m.is_stub || '').toUpperCase() === 'YES') stubCount++;
                 if ((m.body_classification || '') === 'BUSINESS_CODE') bizCount++;
             });
+            (attrs || []).forEach(a => {
+                if (String(a.is_mastercraft || '').toUpperCase() === 'YES') mcAttrCount++;
+            });
             const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
             if (totalLbl) totalLbl.textContent = `${methods.length} total`;
             host.textContent = '';
             const summaryStrip = document.createElement('div');
             summaryStrip.className = 'chip-row';
             summaryStrip.style.marginBottom = '4px';
-            summaryStrip.innerHTML = `<span class="badge badge-emerald">Business Code: ${bizCount}</span><span class="badge badge-sky">Mastercraft: ${mcCount}</span><span class="badge ${stubCount > 0 ? 'badge-amber' : ''}">Stubs: ${stubCount}</span>`;
+            summaryStrip.innerHTML = `<span class="badge badge-emerald">Business Code: ${bizCount}</span><span class="badge badge-sky">Mastercraft: ${mcCount}m · ${mcAttrCount}a</span><span class="badge ${stubCount > 0 ? 'badge-amber' : ''}">Stubs: ${stubCount}</span>`;
             host.appendChild(summaryStrip);
             sorted.forEach(([label, count]) => {
                 const pct = Math.round((count / methods.length) * 100);
@@ -3687,7 +3701,7 @@
                     nameSpan.textContent = obj.file;
                     const countSpan = document.createElement('span');
                     countSpan.className = 'tree-count';
-                    countSpan.textContent = `${obj.methods.length}m`;
+                    countSpan.textContent = `${obj.methods.length}m · ${obj.attributes.length}a`;
 
                     btn.appendChild(nameSpan);
                     btn.appendChild(countSpan);
@@ -3846,8 +3860,10 @@
                 initSortableTable(table);
             } else {
                 let items = fileData.attributes;
-                if (currentModifierFilter !== 'all') items = items.filter(a => a.mods.includes(currentModifierFilter));
-                if (q) items = items.filter(a => `${a.name} ${a.type} ${a.init}`.toLowerCase().includes(q));
+                if (currentModifierFilter === 'mastercraft') items = items.filter(a => a.isMastercraft);
+                else if (currentModifierFilter === 'stubs') items = [];
+                else if (currentModifierFilter !== 'all') items = items.filter(a => a.mods.includes(currentModifierFilter));
+                if (q) items = items.filter(a => `${a.name} ${a.type} ${a.init} ${a.archetypeBadge} ${a.archetypeLabel} ${a.mastercraftReason}`.toLowerCase().includes(q));
 
                 if (items.length === 0) {
                     area.innerHTML = `<div class="empty-state"><p>No attributes match the current filter.</p><button type="button" class="btn btn-sm" data-tooltip="Reset field search and modifier filters" onclick="clearAnalysisSearch()">Clear Filters</button></div>`;
@@ -3859,7 +3875,7 @@
                 table.id = tableId;
                 table.className = 'data-table mobile-cards';
                 table.innerHTML = `<caption class="sr-only">AST Field Attributes</caption>${buildSortableHeadHtml(tableId, [
-                    { label: 'Field', sortable: true },
+                    { label: 'Attribute & Classification', sortable: true },
                     { label: 'Data Type', sortable: true },
                     { label: 'Modifiers', sortable: true },
                     { label: 'Initializer', sortable: true },
@@ -3871,9 +3887,20 @@
                     const tr = document.createElement('tr');
                     tr.className = 'row-stagger';
                     tr.style.setProperty('--row-delay', `${Math.min(idx, 7) * 30}ms`);
+                    const archHtml = a.archetypeBadge
+                        ? `<span class="badge" style="color:${a.archetypeColor};border-color:${a.archetypeColor}55;background:${a.archetypeColor}18;" title="${escapeHTML(a.archetypeLabel)}">${escapeHTML(a.archetypeBadge)}</span>`
+                        : '';
+                    const mcHtml = a.isMastercraft
+                        ? `<span class="badge badge-sky" title="Mastercraft: ${escapeHTML(a.mastercraftReason)}">Mastercraft</span>`
+                        : '';
+                    const keyHtml = a.isPrimaryKey
+                        ? `<span class="badge badge-emerald" title="Primary Key attribute">PK</span>`
+                        : (a.isMandatory ? `<span class="badge badge-amber" title="Mandatory / non-nullable attribute">Mandatory</span>` : '');
+                    const tagList = [archHtml, mcHtml, keyHtml].filter(Boolean).join('');
+                    const tagWrap = tagList ? `<span class="badge-stack">${tagList}</span>` : '';
                     const modsHtml = a.mods.map(renderModifierBadge).join(' ') || '—';
                     tr.innerHTML = `
-                        <td data-label="Field"><span class="cell-ident">${escapeHTML(a.name)}</span></td>
+                        <td data-label="Attribute" data-value="${escapeHTML(a.name)}">${tagWrap}<span class="cell-ident">${escapeHTML(a.name)}</span></td>
                         <td data-label="Type"><span class="cell-type">${escapeHTML(a.type)}</span></td>
                         <td data-label="Modifiers">${modsHtml}</td>
                         <td data-label="Initializer"><span class="cell-init">${escapeHTML(a.init)}</span></td>
@@ -5258,7 +5285,7 @@
         }
         function downloadActiveAttributesCsv() {
             if (!mergedStore.attributes.length) return showToast('No attributes indexed yet', 'warning');
-            exportCsv('java_attributes.csv', mergedStore.attributes, ['file', 'package', 'class', 'attribute_name', 'attribute_type', 'modifiers', 'annotations', 'initializer']);
+            exportCsv('java_attributes.csv', mergedStore.attributes, ['file', 'package', 'class', 'attribute_name', 'attribute_type', 'modifiers', 'annotations', 'initializer', 'archetype_badge', 'archetype_label', 'archetype_category', 'is_primary_key', 'is_mandatory', 'is_mastercraft', 'mastercraft_reason']);
         }
         function downloadActiveCompareCsv() {
             if (!mergedStore.compare_methods.length) return showToast('No comparison data available', 'warning');

@@ -44,7 +44,12 @@ public class ParserUtil {
         Trees treeUtils = Trees.instance(task);
         SourcePositions sourcePos = treeUtils.getSourcePositions();
 
-        String relPath = root == null ? file.getFileName().toString() 
+        com.javalens.archetype.ArchetypeClassifier clf = com.javalens.archetype.ArchetypeClassifier.getInstance();
+        String mcStart = clf.getMastercraftStartMarker();
+        String mcEnd = clf.getMastercraftEndMarker();
+        List<int[]> markerSpans = findMarkerSpans(rawSource, mcStart, mcEnd);
+
+        String relPath = root == null ? file.getFileName().toString()
                                       : root.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize()).toString().replace('\\', '/');
 
         JavaModel model = null;
@@ -75,9 +80,16 @@ public class ParserUtil {
                         String ftype = vt.getType() != null ? vt.getType().toString() : "";
                         String init  = vt.getInitializer() != null
                                        ? truncate(vt.getInitializer().toString(), 80) : "";
-                        model.addAttribute(new AttributeModel(
+                        AttributeModel am = new AttributeModel(
                             relPath, pkg, className, vt.getName().toString(), ftype, mods, anns, init
-                        ));
+                        );
+                        MemberContext ctx = extractMemberContext(
+                            rawSource, sourcePos.getStartPosition(cu, vt), sourcePos.getEndPosition(cu, vt),
+                            mcStart, mcEnd, markerSpans
+                        );
+                        am.sourceContext = ctx.snippet;
+                        am.inMastercraftMarkerBlock = ctx.inMarkerBlock;
+                        model.addAttribute(am);
                     }
 
                     // ── Methods ──────────────────────────────────────────────
@@ -131,14 +143,14 @@ public class ParserUtil {
                             relPath, pkg, className, mname, rtype, mods,
                             params, pCount, throwsList, anns, kind, paramTypes
                         );
-                        analyzeMethodBody(mt, mm, cu, sourcePos, rawSource);
+                        analyzeMethodBody(mt, mm, cu, sourcePos, rawSource, mcStart, mcEnd, markerSpans);
                         model.addMethod(mm);
                     }
                 }
             }
         }
         if (model != null) {
-            com.javalens.archetype.ArchetypeClassifier.getInstance().classify(model);
+            clf.classify(model);
             return model;
         }
         return new JavaModel(relPath, "");
@@ -147,13 +159,13 @@ public class ParserUtil {
     // ── AST Method Body, STUB & Context Analysis ──────────────────────────────
 
     private static void analyzeMethodBody(MethodTree mt, MethodModel mm, CompilationUnitTree cu,
-                                          SourcePositions sp, String rawSource) {
+                                          SourcePositions sp, String rawSource,
+                                          String mcStart, String mcEnd, List<int[]> markerSpans) {
         long startPos = sp.getStartPosition(cu, mt);
         long endPos = sp.getEndPosition(cu, mt);
-        com.javalens.archetype.ArchetypeClassifier clf = com.javalens.archetype.ArchetypeClassifier.getInstance();
-        String mcStart = clf.getMastercraftStartMarker();
-        String mcEnd = clf.getMastercraftEndMarker();
-        mm.sourceContext = extractMethodContext(rawSource, startPos, endPos, mcStart, mcEnd, mm);
+        MemberContext ctx = extractMemberContext(rawSource, startPos, endPos, mcStart, mcEnd, markerSpans);
+        mm.sourceContext = ctx.snippet;
+        mm.inMastercraftMarkerBlock = ctx.inMarkerBlock;
 
         BlockTree body = mt.getBody();
         if (body == null) {
@@ -208,15 +220,76 @@ public class ParserUtil {
         }
     }
 
-    private static String extractMethodContext(String rawSource, long startPos, long endPos,
-                                               String mcStart, String mcEnd, MethodModel mm) {
+    private static final class MemberContext {
+        final String snippet;
+        final boolean inMarkerBlock;
+
+        MemberContext(String snippet, boolean inMarkerBlock) {
+            this.snippet = snippet;
+            this.inMarkerBlock = inMarkerBlock;
+        }
+    }
+
+    /** Computes [startOffset, endOffset] spans for Mastercraft marker blocks once per file. */
+    private static List<int[]> findMarkerSpans(String rawSource, String mcStart, String mcEnd) {
+        List<int[]> spans = new ArrayList<>();
+        if (rawSource == null || rawSource.isEmpty() || mcStart == null || mcStart.isEmpty()) {
+            return spans;
+        }
+        boolean hasDistinctEnd = mcEnd != null && !mcEnd.isEmpty() && !mcEnd.equals(mcStart);
+        int openStart = -1;
+        int pos = 0;
+        int len = rawSource.length();
+        while (pos < len) {
+            int nextStart = rawSource.indexOf(mcStart, pos);
+            int nextEnd = hasDistinctEnd ? rawSource.indexOf(mcEnd, pos) : -1;
+            if (nextStart < 0 && nextEnd < 0) break;
+
+            boolean isStartToken = nextStart >= 0 && (nextEnd < 0 || nextStart <= nextEnd);
+            int hit = isStartToken ? nextStart : nextEnd;
+            int hitLen = (isStartToken ? mcStart : mcEnd).length();
+
+            if (!isInsideStringLiteral(rawSource, hit)) {
+                if (!hasDistinctEnd) {
+                    if (openStart < 0) openStart = hit;
+                    else { spans.add(new int[]{openStart, hit + hitLen}); openStart = -1; }
+                } else if (isStartToken) {
+                    if (openStart < 0) openStart = hit;
+                } else if (openStart >= 0) {
+                    spans.add(new int[]{openStart, hit + hitLen});
+                    openStart = -1;
+                }
+            }
+            pos = hit + Math.max(1, hitLen);
+        }
+        if (openStart >= 0) {
+            spans.add(new int[]{openStart, len});
+        }
+        return spans;
+    }
+
+    private static boolean isInsideStringLiteral(String src, int offset) {
+        int lineStart = src.lastIndexOf('\n', Math.max(0, offset - 1)) + 1;
+        boolean inQuote = false;
+        boolean escaped = false;
+        for (int i = lineStart; i < offset; i++) {
+            char c = src.charAt(i);
+            if (escaped) { escaped = false; continue; }
+            if (c == '\\') { escaped = true; continue; }
+            if (c == '"') inQuote = !inQuote;
+        }
+        return inQuote;
+    }
+
+    private static MemberContext extractMemberContext(String rawSource, long startPos, long endPos,
+                                                      String mcStart, String mcEnd, List<int[]> markerSpans) {
         if (rawSource == null || rawSource.isEmpty() || startPos < 0 || startPos >= rawSource.length()) {
-            return "";
+            return new MemberContext("", false);
         }
         int s = (int) startPos;
         int e = (endPos > s && endPos <= rawSource.length()) ? (int) endPos : Math.min(rawSource.length(), s + 512);
 
-        // Scan preceding lines belonging to this method, stopping at previous member boundary or END marker
+        // Scan preceding lines belonging to this member, stopping at previous member boundary or END marker
         int lead = s;
         int lines = 0;
         while (lead > 0 && lines < 5) {
@@ -238,15 +311,17 @@ public class ParserUtil {
         }
         String snippet = leading + rawSource.substring(s, e);
 
-        // Detect whether method sits inside an enclosing [mcStart .. mcEnd] block without prefix allocation
-        if (mcStart != null && !mcStart.isEmpty()) {
-            int lastStart = s > 0 ? rawSource.lastIndexOf(mcStart, s - 1) : -1;
-            int lastEnd = (s > 0 && mcEnd != null && !mcEnd.isEmpty()) ? rawSource.lastIndexOf(mcEnd, s - 1) : -1;
-            if (lastStart > lastEnd || snippet.contains(mcStart) || (mcEnd != null && !mcEnd.isEmpty() && snippet.contains(mcEnd))) {
-                mm.inMastercraftMarkerBlock = true;
+        boolean inBlock = false;
+        for (int[] span : markerSpans) {
+            if (s >= span[0] && s <= span[1]) {
+                inBlock = true;
+                break;
             }
         }
-        return snippet;
+        if (!inBlock && mcStart != null && !mcStart.isEmpty() && leading.contains(mcStart)) {
+            inBlock = true;
+        }
+        return new MemberContext(snippet, inBlock);
     }
 
     private static boolean isStubThrow(ThrowTree tt) {

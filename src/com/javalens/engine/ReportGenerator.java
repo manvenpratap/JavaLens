@@ -1349,9 +1349,7 @@ public class ReportGenerator {
                 String pkg = model.getPackageName();
 
                 for (AttributeModel a : model.getAttributes()) {
-                    attrPw.println(ParserUtil.csvRow(new String[]{
-                        relPath, pkg, a.className, a.name, a.type, a.modifiers, a.annotations, a.initializer
-                    }));
+                    attrPw.println(ParserUtil.csvRow(a.toCsvRow(relPath, pkg)));
                 }
 
                 for (MethodModel m : model.getMethods()) {

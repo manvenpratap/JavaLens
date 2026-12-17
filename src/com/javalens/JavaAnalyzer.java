@@ -30,7 +30,9 @@ public class JavaAnalyzer {
 
     public static final String[] ATTR_HDR = {
         "file", "package", "class", "attribute_name", "attribute_type",
-        "modifiers", "annotations", "initializer"
+        "modifiers", "annotations", "initializer",
+        "archetype_badge", "archetype_label", "archetype_category", "archetype_color",
+        "is_primary_key", "is_mandatory", "is_mastercraft", "mastercraft_reason"
     };
     public static final String[] METH_HDR = {
         "file", "package", "class", "method_name", "return_type",
@@ -169,9 +171,7 @@ public class JavaAnalyzer {
         String pkg = model.getPackageName();
 
         for (AttributeModel a : model.getAttributes()) {
-            attrQ.put(new String[]{
-                relPath, pkg, a.className, a.name, a.type, a.modifiers, a.annotations, a.initializer
-            });
+            attrQ.put(a.toCsvRow(relPath, pkg));
         }
 
         for (MethodModel m : model.getMethods()) {

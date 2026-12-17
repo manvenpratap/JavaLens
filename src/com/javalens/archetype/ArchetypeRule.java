@@ -4,12 +4,13 @@ import java.util.*;
 
 public class ArchetypeRule {
     public enum Target {
-        METHOD, CLASS, ANY;
+        METHOD, CLASS, ATTRIBUTE, ANY;
 
         public static Target fromString(String val) {
             if (val == null) return METHOD;
             String v = val.trim().toUpperCase();
             if (v.equals("TYPE")) return CLASS;
+            if (v.equals("FIELD") || v.equals("ATTR")) return ATTRIBUTE;
             try {
                 return Target.valueOf(v);
             } catch (Exception e) {

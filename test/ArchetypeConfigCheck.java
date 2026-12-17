@@ -1,5 +1,6 @@
 import com.javalens.Config;
 import com.javalens.archetype.ArchetypeClassifier;
+import com.javalens.model.AttributeModel;
 import com.javalens.model.JavaModel;
 import com.javalens.model.MethodModel;
 import com.javalens.parser.ParserUtil;
@@ -180,6 +181,51 @@ public class ArchetypeConfigCheck {
             } finally {
                 Files.deleteIfExists(customRuleConf);
                 new Config().load();
+            }
+
+            // 7. BaNCS Mastercraft marker-enclosed attributes & linked POJO methods
+            Path bancsJava = tmpDir.resolve("TRBTAccountEntity.java");
+            try {
+                Files.writeString(bancsJava,
+                    "package com.tcs.bancs.tr;\n" +
+                    "public class TRBTAccountEntity {\n" +
+                    "    private String customNote;\n" +
+                    "    // START_MERGE\n" +
+                    "    private String id;\n" +
+                    "    private double ledgerBalance;\n" +
+                    "    public String getId() { return id; }\n" +
+                    "    public double getLedgerBalance() { return ledgerBalance; }\n" +
+                    "    // END_MERGE\n" +
+                    "    public void setLedgerBalance(double b) { this.ledgerBalance = b; }\n" +
+                    "    public String getCustomNote() { return customNote; }\n" +
+                    "}\n"
+                );
+                JavaModel bancsParsed = ParserUtil.parseFile(bancsJava, tmpDir);
+                Map<String, AttributeModel> attrsByName = bancsParsed.getAttributes().stream()
+                    .collect(Collectors.toMap(a -> a.name, a -> a));
+                Map<String, MethodModel> methsByName = bancsParsed.getMethods().stream()
+                    .collect(Collectors.toMap(m -> m.name, m -> m));
+
+                assert !attrsByName.get("customNote").mastercraftGenerated
+                    && "ATTR".equals(attrsByName.get("customNote").getArchetypeBadge());
+                assert attrsByName.get("id").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(attrsByName.get("id").mastercraftReason)
+                    && "PK-ATTR".equals(attrsByName.get("id").getArchetypeBadge());
+                assert attrsByName.get("ledgerBalance").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(attrsByName.get("ledgerBalance").mastercraftReason)
+                    && "GEN-ATTR".equals(attrsByName.get("ledgerBalance").getArchetypeBadge());
+
+                assert methsByName.get("getId").mastercraftGenerated
+                    && "POJO".equals(methsByName.get("getId").getArchetypeBadge())
+                    && "Mastercraft POJO Accessor".equals(methsByName.get("getId").getArchetypeLabel());
+                assert methsByName.get("getLedgerBalance").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("getLedgerBalance").getMastercraftReason());
+                assert methsByName.get("setLedgerBalance").mastercraftGenerated
+                    && "Mastercraft POJO Accessor".equals(methsByName.get("setLedgerBalance").getArchetypeLabel());
+                assert !methsByName.get("getCustomNote").mastercraftGenerated
+                    && "Custom POJO Accessor".equals(methsByName.get("getCustomNote").getArchetypeLabel());
+            } finally {
+                Files.deleteIfExists(bancsJava);
             }
         } finally {
             Files.deleteIfExists(tmpJava);
