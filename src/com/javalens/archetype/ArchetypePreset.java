@@ -40,8 +40,9 @@ public class ArchetypePreset {
                 "Data Getter query operations (GetMFwd, GetMBwd, Open, Fetch, Close)", true));
 
         rules.add(new ArchetypeRule("rule-bancs-crud", ArchetypeRule.Target.METHOD, ArchetypeRule.MatchType.REGEX,
-                "^(Get|Create|Modify|SModify|MModify|MModidy|Save|Update|Delete|Remove)$", "CRUD Operation", "CRUD", "PERSISTENCE", "#d946ef", "database",
-                "Persistent CRUD lifecycle operations (Get, Create, Modify, SModify, MModify) interacting with Hibernate/DB", true));
+                "^(Get|Create|Modify|SModify|MModify|MModidy|Save|Update|SaveOrUpdate|Delete|Remove|Persist|Merge|Load|Refresh|Evict)$",
+                "CRUD Operation", "CRUD", "PERSISTENCE", "#d946ef", "database",
+                "Hibernate-like / BaNCS CRUD lifecycle operations (Get, Create, Modify, SModify, MModify, Save, Update, Delete, Persist, Merge, Load)", true));
 
         // Class Rules
         rules.add(new ArchetypeRule("rule-bancs-dg", ArchetypeRule.Target.CLASS, ArchetypeRule.MatchType.PREFIX,

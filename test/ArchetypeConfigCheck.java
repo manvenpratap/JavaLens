@@ -183,7 +183,7 @@ public class ArchetypeConfigCheck {
                 new Config().load();
             }
 
-            // 7. BaNCS Mastercraft marker-enclosed attributes & linked POJO methods
+            // 7. BaNCS Mastercraft marker-enclosed attributes, constructors, POJOs, and Hibernate CRUD methods
             Path bancsJava = tmpDir.resolve("TRBTAccountEntity.java");
             try {
                 Files.writeString(bancsJava,
@@ -193,18 +193,31 @@ public class ArchetypeConfigCheck {
                     "    // START_MERGE\n" +
                     "    private String id;\n" +
                     "    private double ledgerBalance;\n" +
+                    "    public TRBTAccountEntity() {}\n" +
+                    "    public TRBTAccountEntity(String id) { this.id = id; }\n" +
                     "    public String getId() { return id; }\n" +
                     "    public double getLedgerBalance() { return ledgerBalance; }\n" +
+                    "    public String toString() { return id; }\n" +
+                    "    public int hashCode() { return id != null ? id.hashCode() : 0; }\n" +
+                    "    public void resetFields() { this.ledgerBalance = 0.0; }\n" +
+                    "    public void Get() { this.ledgerBalance = 1.0; }\n" +
+                    "    public void Create() { this.ledgerBalance = 2.0; }\n" +
+                    "    public void Modify() { this.ledgerBalance = 3.0; }\n" +
+                    "    public void Delete() { this.ledgerBalance = 4.0; }\n" +
+                    "    public void Save() { this.ledgerBalance = 5.0; }\n" +
+                    "    public void Persist() { this.ledgerBalance = 6.0; }\n" +
                     "    // END_MERGE\n" +
                     "    public void setLedgerBalance(double b) { this.ledgerBalance = b; }\n" +
                     "    public String getCustomNote() { return customNote; }\n" +
+                    "    public double customBusinessCalc() { return ledgerBalance * 1.1; }\n" +
                     "}\n"
                 );
                 JavaModel bancsParsed = ParserUtil.parseFile(bancsJava, tmpDir);
+                assert "PERSISTENT".equals(bancsParsed.getArchetypeBadge()) : bancsParsed.getArchetypeBadge();
                 Map<String, AttributeModel> attrsByName = bancsParsed.getAttributes().stream()
                     .collect(Collectors.toMap(a -> a.name, a -> a));
                 Map<String, MethodModel> methsByName = bancsParsed.getMethods().stream()
-                    .collect(Collectors.toMap(m -> m.name, m -> m));
+                    .collect(Collectors.toMap(m -> m.name + "#" + m.parameterCount, m -> m));
 
                 assert !attrsByName.get("customNote").mastercraftGenerated
                     && "ATTR".equals(attrsByName.get("customNote").getArchetypeBadge());
@@ -215,15 +228,60 @@ public class ArchetypeConfigCheck {
                     && "MASTERCRAFT_MARKER".equals(attrsByName.get("ledgerBalance").mastercraftReason)
                     && "GEN-ATTR".equals(attrsByName.get("ledgerBalance").getArchetypeBadge());
 
-                assert methsByName.get("getId").mastercraftGenerated
-                    && "POJO".equals(methsByName.get("getId").getArchetypeBadge())
-                    && "Mastercraft POJO Accessor".equals(methsByName.get("getId").getArchetypeLabel());
-                assert methsByName.get("getLedgerBalance").mastercraftGenerated
-                    && "MASTERCRAFT_MARKER".equals(methsByName.get("getLedgerBalance").getMastercraftReason());
-                assert methsByName.get("setLedgerBalance").mastercraftGenerated
-                    && "Mastercraft POJO Accessor".equals(methsByName.get("setLedgerBalance").getArchetypeLabel());
-                assert !methsByName.get("getCustomNote").mastercraftGenerated
-                    && "Custom POJO Accessor".equals(methsByName.get("getCustomNote").getArchetypeLabel());
+                // Constructors inside markers
+                MethodModel noArgCtor = methsByName.get("<init>#0");
+                MethodModel argCtor = methsByName.get("<init>#1");
+                assert noArgCtor.mastercraftGenerated && "MASTERCRAFT_MARKER".equals(noArgCtor.mastercraftReason)
+                    && "CTOR".equals(noArgCtor.getArchetypeBadge()) && "CONSTRUCTOR".equals(noArgCtor.getBodyClassification());
+                assert argCtor.mastercraftGenerated && "MASTERCRAFT_MARKER".equals(argCtor.mastercraftReason)
+                    && "Mastercraft Constructor".equals(argCtor.getArchetypeLabel());
+
+                // Getters, setters & other POJO methods inside markers
+                assert methsByName.get("getId#0").mastercraftGenerated
+                    && "POJO".equals(methsByName.get("getId#0").getArchetypeBadge())
+                    && "Mastercraft POJO Accessor".equals(methsByName.get("getId#0").getArchetypeLabel());
+                assert methsByName.get("getLedgerBalance#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("getLedgerBalance#0").getMastercraftReason());
+                assert methsByName.get("toString#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("toString#0").mastercraftReason)
+                    && "POJO".equals(methsByName.get("toString#0").getArchetypeBadge())
+                    && "POJO_ACCESSOR".equals(methsByName.get("toString#0").getBodyClassification());
+                assert methsByName.get("hashCode#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("hashCode#0").mastercraftReason)
+                    && "POJO".equals(methsByName.get("hashCode#0").getArchetypeBadge());
+                assert methsByName.get("resetFields#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("resetFields#0").mastercraftReason)
+                    && "POJO".equals(methsByName.get("resetFields#0").getArchetypeBadge());
+
+                // Hibernate-like Get, Create, Modify, Delete, Save, Persist inside markers
+                assert methsByName.get("Get#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("Get#0").mastercraftReason)
+                    && "LIFECYCLE".equals(methsByName.get("Get#0").getArchetypeBadge())
+                    && "PERSISTENCE_CRUD".equals(methsByName.get("Get#0").getBodyClassification());
+                assert methsByName.get("Create#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("Create#0").mastercraftReason)
+                    && "LIFECYCLE".equals(methsByName.get("Create#0").getArchetypeBadge())
+                    && "PERSISTENCE_CRUD".equals(methsByName.get("Create#0").getBodyClassification());
+                assert methsByName.get("Modify#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("Modify#0").mastercraftReason)
+                    && "LIFECYCLE".equals(methsByName.get("Modify#0").getArchetypeBadge())
+                    && "PERSISTENCE_CRUD".equals(methsByName.get("Modify#0").getBodyClassification());
+                assert methsByName.get("Delete#0").mastercraftGenerated
+                    && "MASTERCRAFT_MARKER".equals(methsByName.get("Delete#0").mastercraftReason)
+                    && "CRUD".equals(methsByName.get("Delete#0").getArchetypeBadge())
+                    && "PERSISTENCE_CRUD".equals(methsByName.get("Delete#0").getBodyClassification());
+                assert methsByName.get("Save#0").mastercraftGenerated
+                    && "CRUD".equals(methsByName.get("Save#0").getArchetypeBadge());
+                assert methsByName.get("Persist#0").mastercraftGenerated
+                    && "CRUD".equals(methsByName.get("Persist#0").getArchetypeBadge());
+
+                // Outside markers: linked setter inherits Mastercraft, custom attr accessor & business code stay Custom
+                assert methsByName.get("setLedgerBalance#1").mastercraftGenerated
+                    && "Mastercraft POJO Accessor".equals(methsByName.get("setLedgerBalance#1").getArchetypeLabel());
+                assert !methsByName.get("getCustomNote#0").mastercraftGenerated
+                    && "Custom POJO Accessor".equals(methsByName.get("getCustomNote#0").getArchetypeLabel());
+                assert !methsByName.get("customBusinessCalc#0").mastercraftGenerated
+                    && "BUSINESS_CODE".equals(methsByName.get("customBusinessCalc#0").getBodyClassification());
             } finally {
                 Files.deleteIfExists(bancsJava);
             }

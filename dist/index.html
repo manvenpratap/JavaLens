@@ -3980,8 +3980,10 @@
         function formatBodyType(m) {
             if (m.bodyClassification === 'ABSTRACT_OR_INTERFACE') return 'Abstract / Interface';
             if (m.isStub) return `Stub (${m.stubReason})`;
-            if (m.bodyClassification === 'CONSTRUCTOR') return 'Constructor';
-            if (m.bodyClassification === 'POJO_ACCESSOR') return 'POJO Accessor';
+            if (m.bodyClassification === 'CONSTRUCTOR') return m.isMastercraft ? 'Mastercraft Constructor' : 'Constructor';
+            if (m.bodyClassification === 'POJO_ACCESSOR') return m.isMastercraft ? 'Mastercraft POJO' : 'POJO Accessor';
+            if (m.bodyClassification === 'PERSISTENCE_CRUD') return m.isMastercraft ? 'Mastercraft CRUD' : 'Persistence CRUD';
+            if (m.bodyClassification === 'MASTERCRAFT_GENERATED') return 'Mastercraft Generated';
             return 'Business Code';
         }
 

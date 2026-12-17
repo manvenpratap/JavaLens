@@ -192,6 +192,18 @@ public class ArchetypeClassifier {
         return isPojo(methodName, this.pojoIncludeStandardAccessors, this.pojoCustomPatterns);
     }
 
+    private static final Set<String> STANDARD_OBJECT_POJO_METHODS = Set.of(
+            "toString", "hashCode", "equals", "canEqual", "getClass", "compareTo", "clone", "finalize", "notify", "notifyAll", "wait"
+    );
+    private static final Set<String> HIBERNATE_CRUD_METHODS_LOWER = Set.of(
+            "get", "create", "modify", "smodify", "mmodify", "mmodidy",
+            "save", "update", "saveorupdate", "delete", "remove",
+            "persist", "merge", "load", "refresh", "evict"
+    );
+    private static final Set<String> MARKER_POJO_HELPER_EXACT_LOWER = Set.of(
+            "copy", "deepcopy", "shallowcopy", "builder", "tobuilder", "reset", "clear"
+    );
+
     public static boolean isPojo(String methodName, boolean includeStandardAccessors, String customPatterns) {
         if (methodName == null || methodName.isBlank()) return false;
         String n = methodName.replaceAll("\\(.*\\)$", "").trim();
@@ -200,10 +212,7 @@ public class ArchetypeClassifier {
             return false;
         }
 
-        Set<String> standardObjectMethods = Set.of(
-                "toString", "hashCode", "equals", "canEqual", "getClass", "compareTo", "clone", "finalize", "notify", "notifyAll", "wait"
-        );
-        if (standardObjectMethods.contains(n)) return true;
+        if (STANDARD_OBJECT_POJO_METHODS.contains(n)) return true;
 
         if (includeStandardAccessors) {
             if (n.length() > 3 && n.startsWith("get") && (Character.isUpperCase(n.charAt(3)) || Character.isDigit(n.charAt(3)) || n.charAt(3) == '_')) return true;
@@ -529,56 +538,112 @@ public class ArchetypeClassifier {
         return null;
     }
 
+    private static boolean isHibernateCrudMethod(String methodName) {
+        if (methodName == null || methodName.isBlank()) return false;
+        String clean = METHOD_PARAMS_SUFFIX.matcher(methodName).replaceAll("").trim();
+        return HIBERNATE_CRUD_METHODS_LOWER.contains(clean.toLowerCase());
+    }
+
+    private static boolean isMarkerPojoHelper(String methodName) {
+        if (methodName == null || methodName.isBlank()) return false;
+        String lower = METHOD_PARAMS_SUFFIX.matcher(methodName).replaceAll("").trim().toLowerCase();
+        return MARKER_POJO_HELPER_EXACT_LOWER.contains(lower)
+                || (lower.startsWith("reset") && lower.length() > 5)
+                || (lower.startsWith("clear") && lower.length() > 5)
+                || (lower.startsWith("populate") && lower.length() > 8)
+                || (lower.startsWith("copy") && lower.length() > 4);
+    }
+
     private void assignMethodArchetype(MethodModel method, JavaModel classModel, String mName,
                                        String pkg, String fqn, AttributeModel linkedAttr) {
-        // 1. Check if it's a persistent lifecycle method (Get, Create, Modify/SModify/MModify on a Persistent class)
+        boolean inMarker = method.inMastercraftMarkerBlock || matchesMastercraftMarker(method.sourceContext);
+
+        // 1. Check constructors first (distinguish marker-generated constructors vs custom)
+        if (method.isConstructor()) {
+            method.archetypeBadge = "CTOR";
+            method.archetypeLabel = inMarker ? "Mastercraft Constructor" : "Constructor";
+            method.archetypeCategory = inMarker ? "GENERATED_CODE" : "GENERAL";
+            method.archetypeColor = inMarker ? "#0ea5e9" : "#64748b";
+            return;
+        }
+
+        // 2. Check if it's a persistent lifecycle method (Get, Create, Modify/SModify/MModify on a Persistent class)
         if (classModel != null && "PERSISTENT".equals(classModel.getArchetypeBadge()) &&
                 (mName.equals("Get") || mName.equals("Create") || mName.equals("Modify")
                         || mName.equals("SModify") || mName.equals("MModify") || mName.equals("MModidy"))) {
             method.archetypeBadge = "LIFECYCLE";
-            method.archetypeLabel = "Persistent Lifecycle (" + mName + ")";
+            method.archetypeLabel = (inMarker ? "Mastercraft Persistent Lifecycle (" : "Persistent Lifecycle (") + mName + ")";
             method.archetypeCategory = "PERSISTENCE";
             method.archetypeColor = "#6366f1";
             return;
         }
 
-        // 2. Check standard / configured POJO accessor (distinguishing Mastercraft vs Custom POJOs)
+        // 3. Check standard / configured POJO accessor or Object/POJO method (distinguishing Mastercraft vs Custom POJOs)
         if (isPojoConfigured(mName)) {
-            boolean inMarker = method.inMastercraftMarkerBlock || matchesMastercraftMarker(method.sourceContext);
             boolean mcLinked = linkedAttr != null && linkedAttr.mastercraftGenerated;
+            boolean isObjMethod = STANDARD_OBJECT_POJO_METHODS.contains(METHOD_PARAMS_SUFFIX.matcher(mName).replaceAll("").trim());
             method.archetypeBadge = "POJO";
-            method.archetypeLabel = (inMarker || mcLinked)
-                    ? "Mastercraft POJO Accessor"
-                    : (linkedAttr != null ? "Custom POJO Accessor" : "Accessor / POJO");
+            if (isObjMethod) {
+                method.archetypeLabel = (inMarker || mcLinked) ? "Mastercraft POJO Method" : "POJO Object Method";
+            } else {
+                method.archetypeLabel = (inMarker || mcLinked)
+                        ? "Mastercraft POJO Accessor"
+                        : (linkedAttr != null ? "Custom POJO Accessor" : "Accessor / POJO");
+            }
             method.archetypeCategory = "ACCESSOR";
             method.archetypeColor = (inMarker || mcLinked) ? "#0ea5e9" : "#71717a";
             return;
         }
 
-        // 3. Check active method rules
+        // 4. Check active method rules
         for (ArchetypeRule rule : rules) {
             if (!rule.enabled) continue;
             if (rule.target != ArchetypeRule.Target.METHOD && rule.target != ArchetypeRule.Target.ANY) continue;
 
             if (matchesRule(mName, rule, fqn, pkg)) {
                 method.archetypeBadge = rule.badge != null && !rule.badge.isBlank() ? rule.badge : rule.label.toUpperCase();
-                method.archetypeLabel = rule.label;
+                method.archetypeLabel = (inMarker && "CRUD".equals(method.archetypeBadge))
+                        ? "Mastercraft " + rule.label
+                        : rule.label;
                 method.archetypeCategory = rule.category;
                 method.archetypeColor = rule.color;
                 return;
             }
         }
 
-        // 4. Default / Unclassified method
-        method.archetypeBadge = method.isConstructor() ? "CTOR" : "METHOD";
-        method.archetypeLabel = method.isConstructor() ? "Constructor" : "Member Method";
+        // 5. Fallback for code inside Mastercraft Start..End markers (Hibernate CRUD, POJO helpers, or generated methods)
+        if (inMarker) {
+            if (isHibernateCrudMethod(mName)) {
+                method.archetypeBadge = "CRUD";
+                method.archetypeLabel = "Mastercraft CRUD Operation";
+                method.archetypeCategory = "PERSISTENCE";
+                method.archetypeColor = "#d946ef";
+                return;
+            }
+            if (isMarkerPojoHelper(mName)) {
+                method.archetypeBadge = "POJO";
+                method.archetypeLabel = "Mastercraft POJO Method";
+                method.archetypeCategory = "ACCESSOR";
+                method.archetypeColor = "#0ea5e9";
+                return;
+            }
+            method.archetypeBadge = "MC-GEN";
+            method.archetypeLabel = "Mastercraft Generated Method";
+            method.archetypeCategory = "GENERATED_CODE";
+            method.archetypeColor = "#0ea5e9";
+            return;
+        }
+
+        // 6. Default / Unclassified method
+        method.archetypeBadge = "METHOD";
+        method.archetypeLabel = "Member Method";
         method.archetypeCategory = "GENERAL";
         method.archetypeColor = "#64748b";
     }
 
     private static final Set<String> MASTERCRAFT_METHOD_ARCHETYPES = Set.of(
         "FETCH", "MUTATE", "TASK-OWN", "TASK-COMMON", "BATCH", "PRE-BATCH", "POST-BATCH",
-        "DG-OP", "CRUD", "LIFECYCLE"
+        "DG-OP", "CRUD", "LIFECYCLE", "MC-GEN"
     );
     private static final Set<String> MASTERCRAFT_CLASS_ARCHETYPES = Set.of(
         "PERSISTENT", "DATA-GETTER", "DG-SIMPLE", "DG-PAGING", "DG-CURSOR", "DG-PAGE-CURS", "MSG-OBJECT"
@@ -604,15 +669,15 @@ public class ArchetypeClassifier {
         if (anns.contains("@generated") || anns.contains("generated") || anns.contains("mastercraft")) {
             method.mastercraftGenerated = true;
             method.mastercraftReason = "GENERATOR_ANNOTATION";
+        } else if (method.inMastercraftMarkerBlock || matchesMastercraftMarker(method.sourceContext)) {
+            method.mastercraftGenerated = true;
+            method.mastercraftReason = "MASTERCRAFT_MARKER";
         } else if (MASTERCRAFT_METHOD_ARCHETYPES.contains(mBadge)
                 || isDgNamedMethod
                 || (MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge) && ("LIFECYCLE".equals(mBadge) || "DG-OP".equals(mBadge) || "CRUD".equals(mBadge)))
                 || (!hasExplicitMarkers && MASTERCRAFT_CLASS_ARCHETYPES.contains(cBadge) && "POJO".equals(mBadge))) {
             method.mastercraftGenerated = true;
             method.mastercraftReason = "MASTERCRAFT_ARCHETYPE";
-        } else if (method.inMastercraftMarkerBlock || matchesMastercraftMarker(method.sourceContext)) {
-            method.mastercraftGenerated = true;
-            method.mastercraftReason = "MASTERCRAFT_MARKER";
         } else if ("POJO".equals(mBadge) && linkedAttr != null && linkedAttr.mastercraftGenerated) {
             method.mastercraftGenerated = true;
             method.mastercraftReason = "MASTERCRAFT_MARKER".equals(linkedAttr.mastercraftReason)
@@ -633,6 +698,10 @@ public class ArchetypeClassifier {
             method.bodyClassification = "CONSTRUCTOR";
         } else if ("POJO".equals(method.getArchetypeBadge())) {
             method.bodyClassification = "POJO_ACCESSOR";
+        } else if ("CRUD".equals(mBadge) || "LIFECYCLE".equals(mBadge)) {
+            method.bodyClassification = "PERSISTENCE_CRUD";
+        } else if (method.mastercraftGenerated && "MASTERCRAFT_MARKER".equals(method.mastercraftReason)) {
+            method.bodyClassification = "MASTERCRAFT_GENERATED";
         } else {
             method.bodyClassification = "BUSINESS_CODE";
         }

@@ -1,6 +1,6 @@
 # JavaLens — Project Context & System Architecture
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-18 04:24:22
 
 > **Precision AST Static Analysis, Archetype Classification & Merge Telemetry Engine**  
 > High-performance zero-external-dependency codebase intelligence workbench powered by the standard JDK Java Compiler Tree API (`com.sun.source.tree`), pairing a **Foundry Obsidian / Drafting Vellum** single-file Web UI with a 256-color **Foundry CLI**.

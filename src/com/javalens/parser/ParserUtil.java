@@ -62,91 +62,7 @@ public class ParserUtil {
 
             for (Tree typeTree : cu.getTypeDecls()) {
                 if (!(typeTree instanceof ClassTree cls)) continue;
-
-                String simpleName = cls.getSimpleName().toString();
-                String className = pkg.isEmpty() ? simpleName
-                                                 : pkg + "." + simpleName;
-                if (model.getClassName() == null || model.getClassName().isEmpty()) {
-                    model.setClassName(className);
-                    model.setSimpleClassName(simpleName);
-                }
-
-                for (Tree member : cls.getMembers()) {
-
-                    // ── Fields ───────────────────────────────────────────────
-                    if (member instanceof VariableTree vt) {
-                        String mods  = modifiers(vt.getModifiers());
-                        String anns  = annotations(vt.getModifiers());
-                        String ftype = vt.getType() != null ? vt.getType().toString() : "";
-                        String init  = vt.getInitializer() != null
-                                       ? truncate(vt.getInitializer().toString(), 80) : "";
-                        AttributeModel am = new AttributeModel(
-                            relPath, pkg, className, vt.getName().toString(), ftype, mods, anns, init
-                        );
-                        MemberContext ctx = extractMemberContext(
-                            rawSource, sourcePos.getStartPosition(cu, vt), sourcePos.getEndPosition(cu, vt),
-                            mcStart, mcEnd, markerSpans
-                        );
-                        am.sourceContext = ctx.snippet;
-                        am.inMastercraftMarkerBlock = ctx.inMarkerBlock;
-                        model.addAttribute(am);
-                    }
-
-                    // ── Methods ──────────────────────────────────────────────
-                    else if (member instanceof MethodTree mt) {
-                        String mname   = mt.getName().toString();
-                        boolean isCtor = "<init>".equals(mname);
-                        String rtype   = isCtor ? "(constructor)"
-                                                : (mt.getReturnType() != null ? mt.getReturnType().toString() : "void");
-                        String mods    = modifiers(mt.getModifiers());
-                        String anns    = annotations(mt.getModifiers());
-                        String kind    = isCtor ? "constructor" : "method";
-
-                        List<? extends VariableTree> paramList = mt.getParameters();
-                        int pCount = paramList.size();
-                        String params;
-                        String paramTypes;
-                        if (pCount == 0) {
-                            params = "";
-                            paramTypes = "";
-                        } else {
-                            StringBuilder pBuf = new StringBuilder(pCount * 16);
-                            StringBuilder tBuf = new StringBuilder(pCount * 10);
-                            for (int pi = 0; pi < pCount; pi++) {
-                                VariableTree p = paramList.get(pi);
-                                String pt = String.valueOf(p.getType());
-                                if (pi > 0) {
-                                    pBuf.append(", ");
-                                    tBuf.append(',');
-                                }
-                                pBuf.append(pt).append(' ').append(p.getName());
-                                tBuf.append(pt);
-                            }
-                            params = pBuf.toString();
-                            paramTypes = tBuf.toString();
-                        }
-
-                        List<? extends ExpressionTree> throwsExprs = mt.getThrows();
-                        String throwsList;
-                        if (throwsExprs.isEmpty()) {
-                            throwsList = "";
-                        } else {
-                            StringBuilder thBuf = new StringBuilder();
-                            for (int ti = 0; ti < throwsExprs.size(); ti++) {
-                                if (ti > 0) thBuf.append(", ");
-                                thBuf.append(throwsExprs.get(ti).toString());
-                            }
-                            throwsList = thBuf.toString();
-                        }
-
-                        MethodModel mm = new MethodModel(
-                            relPath, pkg, className, mname, rtype, mods,
-                            params, pCount, throwsList, anns, kind, paramTypes
-                        );
-                        analyzeMethodBody(mt, mm, cu, sourcePos, rawSource, mcStart, mcEnd, markerSpans);
-                        model.addMethod(mm);
-                    }
-                }
+                visitClassTree(cls, cu, sourcePos, rawSource, relPath, pkg, "", mcStart, mcEnd, markerSpans, model);
             }
         }
         if (model != null) {
@@ -154,6 +70,104 @@ public class ParserUtil {
             return model;
         }
         return new JavaModel(relPath, "");
+    }
+
+    private static void visitClassTree(ClassTree cls, CompilationUnitTree cu, SourcePositions sourcePos,
+                                       String rawSource, String relPath, String pkg, String enclosingClassName,
+                                       String mcStart, String mcEnd, List<int[]> markerSpans, JavaModel model) {
+        String simpleName = cls.getSimpleName().toString();
+        String className;
+        if (enclosingClassName != null && !enclosingClassName.isEmpty()) {
+            className = simpleName.isEmpty() ? enclosingClassName : enclosingClassName + "." + simpleName;
+        } else {
+            className = pkg.isEmpty() ? simpleName : pkg + "." + simpleName;
+        }
+        if (model.getClassName() == null || model.getClassName().isEmpty()) {
+            model.setClassName(className);
+            model.setSimpleClassName(simpleName);
+        }
+
+        for (Tree member : cls.getMembers()) {
+            // ── Nested Classes / Inner Types ─────────────────────────────────
+            if (member instanceof ClassTree nested) {
+                visitClassTree(nested, cu, sourcePos, rawSource, relPath, pkg, className, mcStart, mcEnd, markerSpans, model);
+                continue;
+            }
+
+            // ── Fields ───────────────────────────────────────────────────────
+            if (member instanceof VariableTree vt) {
+                String mods  = modifiers(vt.getModifiers());
+                String anns  = annotations(vt.getModifiers());
+                String ftype = vt.getType() != null ? vt.getType().toString() : "";
+                String init  = vt.getInitializer() != null
+                               ? truncate(vt.getInitializer().toString(), 80) : "";
+                AttributeModel am = new AttributeModel(
+                    relPath, pkg, className, vt.getName().toString(), ftype, mods, anns, init
+                );
+                MemberContext ctx = extractMemberContext(
+                    rawSource, sourcePos.getStartPosition(cu, vt), sourcePos.getEndPosition(cu, vt),
+                    mcStart, mcEnd, markerSpans
+                );
+                am.sourceContext = ctx.snippet;
+                am.inMastercraftMarkerBlock = ctx.inMarkerBlock;
+                model.addAttribute(am);
+            }
+
+            // ── Methods ──────────────────────────────────────────────────────
+            else if (member instanceof MethodTree mt) {
+                String mname   = mt.getName().toString();
+                boolean isCtor = "<init>".equals(mname);
+                String rtype   = isCtor ? "(constructor)"
+                                        : (mt.getReturnType() != null ? mt.getReturnType().toString() : "void");
+                String mods    = modifiers(mt.getModifiers());
+                String anns    = annotations(mt.getModifiers());
+                String kind    = isCtor ? "constructor" : "method";
+
+                List<? extends VariableTree> paramList = mt.getParameters();
+                int pCount = paramList.size();
+                String params;
+                String paramTypes;
+                if (pCount == 0) {
+                    params = "";
+                    paramTypes = "";
+                } else {
+                    StringBuilder pBuf = new StringBuilder(pCount * 16);
+                    StringBuilder tBuf = new StringBuilder(pCount * 10);
+                    for (int pi = 0; pi < pCount; pi++) {
+                        VariableTree p = paramList.get(pi);
+                        String pt = String.valueOf(p.getType());
+                        if (pi > 0) {
+                            pBuf.append(", ");
+                            tBuf.append(',');
+                        }
+                        pBuf.append(pt).append(' ').append(p.getName());
+                        tBuf.append(pt);
+                    }
+                    params = pBuf.toString();
+                    paramTypes = tBuf.toString();
+                }
+
+                List<? extends ExpressionTree> throwsExprs = mt.getThrows();
+                String throwsList;
+                if (throwsExprs.isEmpty()) {
+                    throwsList = "";
+                } else {
+                    StringBuilder thBuf = new StringBuilder();
+                    for (int ti = 0; ti < throwsExprs.size(); ti++) {
+                        if (ti > 0) thBuf.append(", ");
+                        thBuf.append(throwsExprs.get(ti).toString());
+                    }
+                    throwsList = thBuf.toString();
+                }
+
+                MethodModel mm = new MethodModel(
+                    relPath, pkg, className, mname, rtype, mods,
+                    params, pCount, throwsList, anns, kind, paramTypes
+                );
+                analyzeMethodBody(mt, mm, cu, sourcePos, rawSource, mcStart, mcEnd, markerSpans);
+                model.addMethod(mm);
+            }
+        }
     }
 
     // ── AST Method Body, STUB & Context Analysis ──────────────────────────────
