@@ -219,8 +219,9 @@ public class JavaAnalyzer {
                         while (entries.hasMoreElements()) {
                             java.util.jar.JarEntry entry = entries.nextElement();
                             String name = entry.getName();
-                            if (name.startsWith("samples/") || name.equals("index.html") || 
-                                name.equals("javalens.conf") || name.equals("analyzer.properties") || 
+                            if (name.startsWith("samples/") || name.equals("index.html") ||
+                                name.equals("tooltip.css") || name.equals("tooltip.js") ||
+                                name.equals("javalens.conf") || name.equals("analyzer.properties") ||
                                 name.equals("README.md")) {
                                 Path dest = Paths.get(name);
                                 if (entry.isDirectory()) {
@@ -243,6 +244,8 @@ public class JavaAnalyzer {
 
         // Fallback for custom classloaders where location isn't a plain file URI
         extractClasspathResourceIfMissing("/index.html", Paths.get("index.html"));
+        extractClasspathResourceIfMissing("/tooltip.css", Paths.get("tooltip.css"));
+        extractClasspathResourceIfMissing("/tooltip.js", Paths.get("tooltip.js"));
         extractClasspathResourceIfMissing("/javalens.conf", Paths.get("javalens.conf"));
         extractClasspathResourceIfMissing("/analyzer.properties", Paths.get("analyzer.properties"));
         extractClasspathResourceIfMissing("/README.md", Paths.get("README.md"));

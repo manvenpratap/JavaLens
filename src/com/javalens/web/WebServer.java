@@ -98,6 +98,24 @@ public class WebServer {
                 } else {
                     sendTextResponse(exchange, 404, "index.html not found.");
                 }
+            } else if (pathStr.equals("/tooltip.css") || pathStr.equals("/tooltip.js")) {
+                String resName = pathStr.substring(1);
+                String mime = pathStr.endsWith(".css") ? "text/css; charset=utf-8" : "application/javascript; charset=utf-8";
+                byte[] content = null;
+                Path assetFile = Paths.get(resName);
+                if (Files.exists(assetFile)) {
+                    content = Files.readAllBytes(assetFile);
+                } else {
+                    try (InputStream is = WebServer.class.getResourceAsStream("/" + resName)) {
+                        if (is != null) content = is.readAllBytes();
+                    }
+                }
+                if (content != null) {
+                    exchange.getResponseHeaders().set("Cache-Control", "no-cache");
+                    sendBytesResponse(exchange, 200, mime, content);
+                } else {
+                    sendTextResponse(exchange, 404, resName + " not found.");
+                }
             } else if (pathStr.equals("/README.md") || pathStr.equals("/readme")) {
                 byte[] content = null;
                 Path readmeFile = Paths.get("README.md");
