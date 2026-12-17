@@ -1302,8 +1302,8 @@
         /* Resizable Split Workbench (AST Analysis) */
         .split-workbench {
             display: flex;
-            min-height: 400px;
-            height: clamp(400px, calc(100dvh - 320px), 640px);
+            min-height: 440px;
+            height: clamp(460px, calc(100dvh - 280px), 740px);
             border-radius: var(--radius-lg);
             border: 1px solid var(--color-rule);
             background: var(--color-paper-2);
@@ -1470,6 +1470,81 @@
         table.data-table th[aria-sort] > .th-sort-btn { color: var(--color-ink); }
         table.data-table th[aria-sort] .th-sort-icon { opacity: 1; color: var(--color-accent); }
         table.data-table th[aria-sort="ascending"] .th-sort-icon { transform: rotate(180deg); }
+        table.data-table thead tr.th-filter-row th {
+            position: sticky;
+            top: 36px;
+            z-index: 4;
+            background: var(--color-paper);
+            padding: 4px 6px;
+            border-bottom: 1px solid var(--color-rule-strong);
+            box-shadow: 0 1px 0 var(--color-rule);
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        .col-filter-input,
+        .col-filter-select {
+            width: 100%;
+            min-width: 64px;
+            height: 28px;
+            padding: 0 var(--space-xs);
+            border-radius: var(--radius-xs);
+            border: 1px solid var(--color-rule);
+            background: var(--color-input);
+            color: var(--color-ink);
+            font-family: var(--font-mono);
+            font-size: var(--text-xs);
+            outline: 2px solid transparent;
+            outline-offset: -2px;
+        }
+        .col-filter-input::placeholder { color: var(--color-faint); }
+        .col-filter-input:focus-visible,
+        .col-filter-select:focus-visible {
+            border-color: var(--color-accent);
+            outline-color: var(--color-focus);
+        }
+        .col-filter-select {
+            font-family: var(--font-body);
+            padding-right: 22px;
+        }
+        .ast-pagination-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-sm);
+            padding: var(--space-xs) var(--space-md);
+            border-top: 1px solid var(--color-rule);
+            background: var(--color-paper-2);
+            flex-shrink: 0;
+        }
+        .ast-page-info {
+            font-family: var(--font-mono);
+            font-size: var(--text-xs);
+            color: var(--color-muted);
+        }
+        .ast-page-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-xs);
+        }
+        .ast-cls-val { font-weight: 600; color: var(--color-ink); white-space: nowrap; }
+        .ast-cls-mc { font-weight: 600; color: var(--color-sky); white-space: nowrap; }
+        .ast-cls-stub { font-weight: 600; color: var(--color-warn); white-space: nowrap; }
+        .ast-cls-pk { font-weight: 600; color: var(--color-success); white-space: nowrap; }
+        .ast-cls-muted { color: var(--color-faint); }
+        .ast-file-jump {
+            border: 0;
+            background: transparent;
+            padding: 0;
+            color: var(--color-ink);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+        }
+        .ast-file-jump:hover { color: var(--color-accent); text-decoration: underline; }
 
         table.data-table tbody tr {
             transition: background-color var(--dur-micro) var(--ease-out);
@@ -2112,7 +2187,7 @@
                             <span id="telemetry-status-badge" class="status-badge">Ready</span>
                         </span>
                     </div>
-                    <div id="telemetry-workspace-label" class="status-path status-details" title="Active workspace">.</div>
+                    <div id="telemetry-workspace-label" class="status-path status-details" title="Active workspace">Select workspace</div>
                     <div class="status-meta status-details">
                         <span id="sidebar-preset-label">Preset: BANCS</span>
                         <span id="sidebar-threads-label">8 Threads</span>
@@ -2134,7 +2209,7 @@
                     </button>
                     <button type="button" class="workspace-pill" onclick="openWorkspaceModal()" data-tooltip="Switch workspace & scan (Cmd+K / Ctrl+K)" data-tooltip-pos="bottom">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-muted);flex-shrink:0;" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                        <span id="workspace-header-title" class="path-text">.</span>
+                        <span id="workspace-header-title" class="path-text">Select workspace</span>
                         <span class="nav-kbd" style="margin-left:auto;">Cmd K</span>
                     </button>
                 </div>
@@ -2172,7 +2247,7 @@
                                     <p class="section-desc">Inspect Java compilation units, compare semantic member deltas across versions, and merge marked blocks safely.</p>
                                 </div>
                                 <div style="display:flex;flex-wrap:wrap;gap:var(--space-xs);">
-                                    <button type="button" class="btn" onclick="quickRunSampleCompare()" data-tooltip="Diff bundled samples/v1 against samples/v2">Compare samples v1 to v2</button>
+                                    <button type="button" class="btn" onclick="switchTab('compare')" data-tooltip="Open baseline vs generated diff comparator">Compare Diff</button>
                                     <button type="button" class="btn btn-primary" onclick="openWorkspaceModal()" data-tooltip="Select a Java workspace and run AST scan">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                                         Run AST Scan
@@ -2258,7 +2333,7 @@
                                     <div id="overview-breakdown" class="dist-list">
                                         <div class="empty-state" style="padding:var(--space-md) var(--space-xs);">
                                             <p>Scan a Java folder to visualize archetype and modifier distribution.</p>
-                                            <button type="button" class="btn btn-sm" onclick="quickRunSampleAnalyze()" data-tooltip="Run a quick AST scan on bundled samples/v1">Scan samples/v1</button>
+                                            <button type="button" class="btn btn-sm" onclick="openWorkspaceModal()" data-tooltip="Select a Java workspace folder to scan">Select Folder &amp; Scan</button>
                                         </div>
                                     </div>
                                 </div>
@@ -2285,7 +2360,7 @@
                                     <div class="section-sub-meta"><span id="analysis-pkg-label">Unloaded</span> / <span id="analysis-file-header">Select a Java file</span></div>
                                 </div>
                                 <div style="display:flex;flex-wrap:wrap;gap:var(--space-xs);align-items:center;">
-                                    <input type="text" id="analysis-table-search" class="input" style="width:220px;" placeholder="Filter methods or fields…" oninput="renderAnalysisTable()" aria-label="Filter methods or fields">
+                                    <input type="text" id="analysis-table-search" class="input" style="width:220px;" placeholder="Filter files, methods, or fields…" oninput="astTableState.page=1;renderAnalysisTable()" aria-label="Filter files, methods, or fields">
                                     <button type="button" class="btn btn-sm" onclick="downloadActiveMethodsCsv()" data-tooltip="Export indexed method signatures as CSV">Export CSV</button>
                                 </div>
                             </div>
@@ -2306,10 +2381,9 @@
                                     <div class="field">
                                         <div class="field-head">
                                             <label for="analysis-source-input" class="field-label">Scan Path</label>
-                                            <button type="button" class="btn btn-sm btn-ghost" onclick="fillInput('analysis-source-input', 'samples/v1')" data-tooltip="Fill path with bundled samples/v1 directory">Use samples/v1</button>
                                         </div>
                                         <div class="input-group">
-                                            <input id="analysis-source-input" class="input" type="text" value="samples/v1" placeholder="e.g. samples/v1 or src" onblur="validateRequiredPath('analysis-source-input','analysis-path-err')" oninput="clearFieldError('analysis-source-input','analysis-path-err')" aria-describedby="analysis-path-err">
+                                            <input id="analysis-source-input" class="input" type="text" value="" placeholder="e.g. src/main/java or /path/to/project" onblur="validateRequiredPath('analysis-source-input','analysis-path-err')" oninput="clearFieldError('analysis-source-input','analysis-path-err')" aria-describedby="analysis-path-err">
                                             <button type="button" class="btn" onclick="triggerFolderBrowse('analysis-source-input')" data-tooltip="Browse local directory on server">Browse</button>
                                         </div>
                                         <div id="analysis-path-err" class="field-error"></div>
@@ -2354,22 +2428,42 @@
                                 <div class="split-right">
                                     <div style="padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--color-rule);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);background:var(--color-paper-2);">
                                         <div class="segmented" id="subtab-group" role="tablist" aria-label="AST Member Views">
-                                            <button type="button" class="segmented-btn" id="subtab-methods" role="tab" aria-selected="true" aria-controls="table-content-area" tabindex="0" onclick="toggleTableSubTab('methods')" data-tooltip="Inspect parsed class methods">Methods (<span id="count-badge-methods">0</span>)</button>
-                                            <button type="button" class="segmented-btn" id="subtab-attributes" role="tab" aria-selected="false" aria-controls="table-content-area" tabindex="-1" onclick="toggleTableSubTab('attributes')" data-tooltip="Inspect parsed class fields">Attributes (<span id="count-badge-attributes">0</span>)</button>
+                                            <button type="button" class="segmented-btn" id="subtab-files" role="tab" aria-selected="true" aria-controls="table-content-area" tabindex="0" onclick="toggleTableSubTab('files')" data-tooltip="View statistics across all scanned Java files">File Stats (<span id="count-badge-files">0</span>)</button>
+                                            <button type="button" class="segmented-btn" id="subtab-methods" role="tab" aria-selected="false" aria-controls="table-content-area" tabindex="-1" onclick="toggleTableSubTab('methods')" data-tooltip="Inspect parsed method signatures">Methods (<span id="count-badge-methods">0</span>)</button>
+                                            <button type="button" class="segmented-btn" id="subtab-attributes" role="tab" aria-selected="false" aria-controls="table-content-area" tabindex="-1" onclick="toggleTableSubTab('attributes')" data-tooltip="Inspect parsed class attributes">Attributes (<span id="count-badge-attributes">0</span>)</button>
                                             <button type="button" class="segmented-btn" id="subtab-source" role="tab" aria-selected="false" aria-controls="source-code-view" tabindex="-1" onclick="toggleTableSubTab('source')" data-tooltip="View syntax-highlighted Java file source">Source Code</button>
                                         </div>
 
                                         <div id="mod-filters-container" class="chip-row">
-                                            <button type="button" class="chip active" data-mod="all" onclick="setModifierFilter('all', this)" data-tooltip="Show all parsed members">All</button>
+                                            <button type="button" class="chip active" data-mod="all" onclick="setModifierFilter('all', this)" data-tooltip="Show all parsed entries">All</button>
                                             <button type="button" class="chip" data-mod="public" onclick="setModifierFilter('public', this)" data-tooltip="Filter public members">Public</button>
                                             <button type="button" class="chip" data-mod="private" onclick="setModifierFilter('private', this)" data-tooltip="Filter private members">Private</button>
                                             <button type="button" class="chip" data-mod="static" onclick="setModifierFilter('static', this)" data-tooltip="Filter static members">Static</button>
-                                            <button type="button" class="chip" data-mod="mastercraft" onclick="setModifierFilter('mastercraft', this)" data-tooltip="Filter Mastercraft marker-generated methods">Mastercraft</button>
+                                            <button type="button" class="chip" data-mod="mastercraft" onclick="setModifierFilter('mastercraft', this)" data-tooltip="Filter Mastercraft marker-generated items">Mastercraft</button>
                                             <button type="button" class="chip" data-mod="stubs" onclick="setModifierFilter('stubs', this)" data-tooltip="Filter stub methods without business logic">Stubs</button>
+                                            <button type="button" class="btn btn-sm btn-ghost" id="ast-clear-filters-btn" onclick="clearAnalysisSearch()" data-tooltip="Reset all column, search, and chip filters" style="display:none;">Clear Filters</button>
                                         </div>
                                     </div>
 
-                                    <div id="table-content-area" class="table-wrap" role="tabpanel" aria-labelledby="subtab-methods" tabindex="0"></div>
+                                    <div id="table-content-area" class="table-wrap" role="tabpanel" aria-labelledby="subtab-files" tabindex="0"></div>
+
+                                    <div id="ast-pagination-bar" class="ast-pagination-bar" style="display:none;">
+                                        <span id="ast-page-info" class="ast-page-info">Showing 0 of 0</span>
+                                        <div class="ast-page-controls">
+                                            <label for="ast-page-size" class="ast-page-info">Rows:</label>
+                                            <select id="ast-page-size" class="select" style="width:auto;min-width:72px;height:30px;font-size:var(--text-xs);" onchange="setAstPageSize(this.value)" aria-label="Rows per page">
+                                                <option value="10">10</option>
+                                                <option value="25" selected>25</option>
+                                                <option value="50">50</option>
+                                                <option value="100">100</option>
+                                            </select>
+                                            <button type="button" class="btn btn-sm" id="ast-page-first" onclick="goToAstPage(1)" data-tooltip="First page" aria-label="First page">«</button>
+                                            <button type="button" class="btn btn-sm" id="ast-page-prev" onclick="goToAstPage(astTableState.page - 1)" data-tooltip="Previous page" aria-label="Previous page">‹</button>
+                                            <span id="ast-page-indicator" class="ast-page-info" style="padding:0 var(--space-2xs);">Page 1 of 1</span>
+                                            <button type="button" class="btn btn-sm" id="ast-page-next" onclick="goToAstPage(astTableState.page + 1)" data-tooltip="Next page" aria-label="Next page">›</button>
+                                            <button type="button" class="btn btn-sm" id="ast-page-last" onclick="goToAstPage(astTableState.totalPages || 1)" data-tooltip="Last page" aria-label="Last page">»</button>
+                                        </div>
+                                    </div>
 
                                     <div id="source-code-view" role="tabpanel" aria-labelledby="subtab-source" style="display:none;flex:1;min-height:0;flex-direction:column;">
                                         <div style="padding:var(--space-xs) var(--space-md);border-bottom:1px solid var(--color-rule);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-xs);background:var(--color-paper-2);">
@@ -2417,7 +2511,7 @@
                                             <label for="compare-base-input" class="field-label">Baseline Folder</label>
                                             <button type="button" class="btn btn-sm btn-ghost" onclick="triggerFolderBrowse('compare-base-input')" data-tooltip="Browse baseline Java folder">Browse</button>
                                         </div>
-                                        <input id="compare-base-input" class="input" type="text" value="samples/v1" onblur="validateRequiredPath('compare-base-input','compare-base-err')" oninput="clearFieldError('compare-base-input','compare-base-err')">
+                                        <input id="compare-base-input" class="input" type="text" value="" placeholder="Path to baseline Java directory" onblur="validateRequiredPath('compare-base-input','compare-base-err')" oninput="clearFieldError('compare-base-input','compare-base-err')">
                                         <div id="compare-base-err" class="field-error"></div>
                                     </div>
                                     <div class="field">
@@ -2425,7 +2519,7 @@
                                             <label for="compare-feature-input" class="field-label">Generated Folder</label>
                                             <button type="button" class="btn btn-sm btn-ghost" onclick="triggerFolderBrowse('compare-feature-input')" data-tooltip="Browse generated Java folder">Browse</button>
                                         </div>
-                                        <input id="compare-feature-input" class="input" type="text" value="samples/v2" onblur="validateRequiredPath('compare-feature-input','compare-new-err')" oninput="clearFieldError('compare-feature-input','compare-new-err')">
+                                        <input id="compare-feature-input" class="input" type="text" value="" placeholder="Path to generated Java directory" onblur="validateRequiredPath('compare-feature-input','compare-new-err')" oninput="clearFieldError('compare-feature-input','compare-new-err')">
                                         <div id="compare-new-err" class="field-error"></div>
                                     </div>
                                 </div>
@@ -2507,7 +2601,7 @@
                                             <label for="merge-dest" class="field-label">Baseline Folder</label>
                                             <button type="button" class="btn btn-sm btn-ghost" onclick="triggerFolderBrowse('merge-dest')" data-tooltip="Browse baseline codebase directory">Browse</button>
                                         </div>
-                                        <input id="merge-dest" class="input" type="text" value="samples/v1" onblur="validateRequiredPath('merge-dest','merge-dest-err')" oninput="clearFieldError('merge-dest','merge-dest-err')">
+                                        <input id="merge-dest" class="input" type="text" value="" placeholder="Path to baseline Java codebase" onblur="validateRequiredPath('merge-dest','merge-dest-err')" oninput="clearFieldError('merge-dest','merge-dest-err')">
                                         <span class="field-hint">Existing customized codebase</span>
                                         <div id="merge-dest-err" class="field-error"></div>
                                     </div>
@@ -2516,7 +2610,7 @@
                                             <label for="merge-src" class="field-label">Generated Folder</label>
                                             <button type="button" class="btn btn-sm btn-ghost" onclick="triggerFolderBrowse('merge-src')" data-tooltip="Browse generated source directory">Browse</button>
                                         </div>
-                                        <input id="merge-src" class="input" type="text" value="samples/v2" onblur="validateRequiredPath('merge-src','merge-src-err')" oninput="clearFieldError('merge-src','merge-src-err')">
+                                        <input id="merge-src" class="input" type="text" value="" placeholder="Path to newly generated Java codebase" onblur="validateRequiredPath('merge-src','merge-src-err')" oninput="clearFieldError('merge-src','merge-src-err')">
                                         <span class="field-hint">Source containing new attributes and markers</span>
                                         <div id="merge-src-err" class="field-error"></div>
                                     </div>
@@ -2612,7 +2706,7 @@
                                             <label for="report-old-path" class="field-label">Baseline Path</label>
                                             <button type="button" class="btn btn-sm btn-ghost" onclick="triggerFolderBrowse('report-old-path')" data-tooltip="Browse baseline codebase folder">Browse</button>
                                         </div>
-                                        <input id="report-old-path" class="input" type="text" value="samples/v1" onblur="validateRequiredPath('report-old-path','report-old-err')" oninput="clearFieldError('report-old-path','report-old-err')">
+                                        <input id="report-old-path" class="input" type="text" value="" placeholder="Path to baseline Java directory" onblur="validateRequiredPath('report-old-path','report-old-err')" oninput="clearFieldError('report-old-path','report-old-err')">
                                         <div id="report-old-err" class="field-error"></div>
                                     </div>
                                     <div class="field">
@@ -2620,7 +2714,7 @@
                                             <label for="report-new-path" class="field-label">Generated Path</label>
                                             <button type="button" class="btn btn-sm btn-ghost" onclick="triggerFolderBrowse('report-new-path')" data-tooltip="Browse generated codebase folder">Browse</button>
                                         </div>
-                                        <input id="report-new-path" class="input" type="text" value="samples/v2" onblur="validateRequiredPath('report-new-path','report-new-err')" oninput="clearFieldError('report-new-path','report-new-err')">
+                                        <input id="report-new-path" class="input" type="text" value="" placeholder="Path to generated Java directory" onblur="validateRequiredPath('report-new-path','report-new-err')" oninput="clearFieldError('report-new-path','report-new-err')">
                                         <div id="report-new-err" class="field-error"></div>
                                     </div>
                                 </div>
@@ -2742,7 +2836,7 @@
                                             <div class="form-grid-2">
                                                 <div class="field">
                                                     <label for="settings-source-folder" class="field-label">Analysis Source</label>
-                                                    <input id="settings-source-folder" class="input" type="text" value=".">
+                                                    <input id="settings-source-folder" class="input" type="text" value="" placeholder="/path/to/project">
                                                 </div>
                                                 <div class="field">
                                                     <label for="settings-output-dir" class="field-label">Output Directory</label>
@@ -2750,11 +2844,11 @@
                                                 </div>
                                                 <div class="field">
                                                     <label for="settings-old-path" class="field-label">Baseline Folder</label>
-                                                    <input id="settings-old-path" class="input" type="text" placeholder="e.g. samples/v1">
+                                                    <input id="settings-old-path" class="input" type="text" placeholder="/path/to/baseline">
                                                 </div>
                                                 <div class="field">
                                                     <label for="settings-new-path" class="field-label">Generated Folder</label>
-                                                    <input id="settings-new-path" class="input" type="text" placeholder="e.g. samples/v2">
+                                                    <input id="settings-new-path" class="input" type="text" placeholder="/path/to/generated">
                                                 </div>
                                                 <div class="field">
                                                     <label for="settings-threads" class="field-label">Worker Threads</label>
@@ -3075,10 +3169,9 @@
             <div class="field">
                 <div class="field-head">
                     <label for="workspace-input-path" class="field-label">Source Root</label>
-                    <button type="button" class="btn btn-sm btn-ghost" onclick="fillInput('workspace-input-path','samples/v1');updateDefaultOutputPreview();" data-tooltip="Use bundled samples/v1 folder">Use samples/v1</button>
                 </div>
                 <div class="input-group">
-                    <input id="workspace-input-path" class="input" type="text" value="." oninput="updateDefaultOutputPreview();clearFieldError('workspace-input-path','ws-path-err');">
+                    <input id="workspace-input-path" class="input" type="text" value="" placeholder="e.g. src/main/java or /path/to/project" oninput="updateDefaultOutputPreview();clearFieldError('workspace-input-path','ws-path-err');">
                     <button type="button" class="btn" onclick="triggerFolderBrowse('workspace-input-path')" data-tooltip="Browse source directory">Browse</button>
                 </div>
                 <div id="ws-path-err" class="field-error"></div>
@@ -3121,14 +3214,27 @@
         /* ═══════════════════════════════════════════════════════════════════════
            JAVALENS APPLICATION CORE (PURE VANILLA JS · XSS-SAFE · STATE-PRESERVING)
            ═══════════════════════════════════════════════════════════════════════ */
-        const DRAFT_KEY = 'javalens_ui_draft_v2';
+        const DRAFT_KEY = 'javalens_ui_draft_v3';
         let activeTab = 'dashboard';
-        let activeWorkspace = '.';
+        let activeWorkspace = '';
         let configuredOutputDir = 'java_analysis_output';
         let filesData = {};
-        let activeFile = '';
-        let activeSubTab = 'methods';
+        let activeFile = '__ALL__';
+        let activeSubTab = 'files';
         let currentModifierFilter = 'all';
+        let astDataVersion = 0;
+        const astTableState = {
+            renderedTab: null,
+            renderedVersion: -1,
+            renderedScope: null,
+            sortKey: null,
+            sortDir: 'asc',
+            sortType: 'string',
+            page: 1,
+            pageSize: 25,
+            totalPages: 1,
+            colFilters: {}
+        };
         let allCompareFiles = [];
         let activeCompareFile = '';
         let compareChangesOnly = false;
@@ -3250,7 +3356,7 @@
             const input = document.getElementById(inputId);
             const val = (input?.value || '').trim();
             if (!val) {
-                setFieldError(inputId, errId, 'Enter a valid directory path (e.g. samples/v1).');
+                setFieldError(inputId, errId, 'Enter a valid directory path (e.g. src/main/java).');
                 return false;
             }
             clearFieldError(inputId, errId);
@@ -3514,10 +3620,13 @@
                 }
                 pkgs.add(m.package || 'default');
                 filesData[fileKey].methods.push({
+                    fileKey,
+                    fileName: filesData[fileKey].file,
+                    pkg: m.package || 'default',
                     name: m.method_name,
                     ret: m.return_type || 'void',
                     params: m.parameters ? `(${m.parameters})` : '()',
-                    paramCount: m.parameter_count || '0',
+                    paramCount: Number(m.parameter_count || 0),
                     mods: m.modifiers ? m.modifiers.split(' ').filter(Boolean) : [],
                     annotations: m.annotations ? m.annotations.split(' ').filter(Boolean) : [],
                     kind: m.kind || 'method',
@@ -3547,6 +3656,9 @@
                 }
                 pkgs.add(a.package || 'default');
                 filesData[fileKey].attributes.push({
+                    fileKey,
+                    fileName: filesData[fileKey].file,
+                    pkg: a.package || 'default',
                     name: a.attribute_name,
                     type: a.attribute_type || 'Object',
                     mods: a.modifiers ? a.modifiers.split(' ').filter(Boolean) : [],
@@ -3561,6 +3673,9 @@
                     mastercraftReason: a.mastercraft_reason || 'NONE'
                 });
             });
+
+            astDataVersion++;
+            astTableState.page = 1;
 
             const fileCount = Object.keys(filesData).length;
             animateNumber(document.getElementById('metric-methods'), methods.length);
@@ -3608,7 +3723,7 @@
             if (!host) return;
             if (!methods || methods.length === 0) {
                 if (totalLbl) totalLbl.textContent = 'No scan loaded';
-                host.innerHTML = `<div class="empty-state empty-state-compact"><p>Scan a Java folder to visualize archetype &amp; modifier distribution.</p><button type="button" class="btn btn-sm" data-tooltip="Run a quick AST scan on bundled samples/v1" onclick="quickRunSampleAnalyze()">Scan samples/v1</button></div>`;
+                host.innerHTML = `<div class="empty-state empty-state-compact"><p>Scan a Java folder to visualize archetype &amp; modifier distribution.</p><button type="button" class="btn btn-sm" data-tooltip="Select a Java workspace folder to scan" onclick="openWorkspaceModal()">Select Folder &amp; Scan</button></div>`;
                 return;
             }
             const counts = {};
@@ -3663,21 +3778,82 @@
             });
         }
 
-        /* ── File Tree & AST Table ───────────────────────────────────────────── */
+        /* ── File Tree & AST Signatures Table (All-File Stats, Column Filters, Pagination) ─ */
+        const AST_COLUMNS = {
+            files: [
+                { key: 'file', label: 'File', type: 'string', filter: 'text', placeholder: 'Filter file…' },
+                { key: 'pkg', label: 'Package', type: 'string', filter: 'text', placeholder: 'Filter pkg…' },
+                { key: 'classifications', label: 'Classification', type: 'string', filter: 'text', placeholder: 'Filter arch…' },
+                { key: 'methodsCount', label: 'Methods', type: 'number', filter: 'number', num: true, placeholder: '>=0' },
+                { key: 'attrsCount', label: 'Attrs', type: 'number', filter: 'number', num: true, placeholder: '>=0' },
+                { key: 'mastercraftCount', label: 'Mastercraft', type: 'number', filter: 'number', num: true, placeholder: '>=0' },
+                { key: 'pojoCount', label: 'POJOs', type: 'number', filter: 'number', num: true, placeholder: '>=0' },
+                { key: 'stubCount', label: 'Stubs', type: 'number', filter: 'number', num: true, placeholder: '>=0' },
+                { key: 'businessCount', label: 'Business', type: 'number', filter: 'number', num: true, placeholder: '>=0' },
+                { key: 'actions', label: 'Actions', type: 'none', filter: 'none', num: true }
+            ],
+            methods: [
+                { key: 'fileName', label: 'File', type: 'string', filter: 'text', placeholder: 'Filter file…' },
+                { key: 'signature', label: 'Method', type: 'string', filter: 'text', placeholder: 'Filter signature…' },
+                { key: 'ret', label: 'Return', type: 'string', filter: 'text', placeholder: 'Filter return…' },
+                { key: 'classification', label: 'Classification', type: 'string', filter: 'select' },
+                { key: 'origin', label: 'Origin', type: 'string', filter: 'select' },
+                { key: 'bodyType', label: 'Body / Status', type: 'string', filter: 'select' },
+                { key: 'modsText', label: 'Modifiers', type: 'string', filter: 'text', placeholder: 'Filter mod…' },
+                { key: 'policy', label: 'Policy', type: 'string', filter: 'select' },
+                { key: 'paramCount', label: 'Params', type: 'number', filter: 'number', num: true, placeholder: '>=0' },
+                { key: 'actions', label: 'Actions', type: 'none', filter: 'none', num: true }
+            ],
+            attributes: [
+                { key: 'fileName', label: 'File', type: 'string', filter: 'text', placeholder: 'Filter file…' },
+                { key: 'name', label: 'Attribute', type: 'string', filter: 'text', placeholder: 'Filter field…' },
+                { key: 'type', label: 'Data Type', type: 'string', filter: 'text', placeholder: 'Filter type…' },
+                { key: 'classification', label: 'Classification', type: 'string', filter: 'select' },
+                { key: 'origin', label: 'Origin', type: 'string', filter: 'select' },
+                { key: 'constraint', label: 'Constraint', type: 'string', filter: 'select' },
+                { key: 'modsText', label: 'Modifiers', type: 'string', filter: 'text', placeholder: 'Filter mod…' },
+                { key: 'init', label: 'Initializer', type: 'string', filter: 'text', placeholder: 'Filter init…' },
+                { key: 'actions', label: 'Actions', type: 'none', filter: 'none', num: true }
+            ]
+        };
+
         function buildFileTree(data) {
             const container = document.getElementById('file-tree-container');
             const treeCount = document.getElementById('tree-files-count');
+            const filesBadge = document.getElementById('count-badge-files');
+            const pagerBar = document.getElementById('ast-pagination-bar');
             if (!container) return;
             container.textContent = '';
             const keys = Object.keys(data);
             if (treeCount) treeCount.textContent = String(keys.length);
+            if (filesBadge) filesBadge.textContent = String(keys.length);
 
             if (keys.length === 0) {
-                container.innerHTML = `<div class="empty-state empty-state-compact"><p>No Java files indexed yet.</p><button type="button" class="btn btn-sm" data-tooltip="Run a quick AST scan on bundled samples/v1" onclick="quickRunSampleAnalyze()">Scan samples/v1</button></div>`;
+                container.innerHTML = `<div class="empty-state empty-state-compact"><p>No Java files indexed yet.</p><button type="button" class="btn btn-sm" data-tooltip="Select a Java workspace folder to scan" onclick="openWorkspaceModal()">Select Folder</button></div>`;
                 const table = document.getElementById('table-content-area');
-                if (table) table.innerHTML = `<div class="empty-state"><p>Select or scan a Java workspace above to inspect AST methods, fields, and syntax-highlighted source code.</p><button type="button" class="btn btn-primary btn-sm" data-tooltip="Run a quick AST scan on bundled samples/v1" onclick="quickRunSampleAnalyze()">Scan samples/v1</button></div>`;
+                if (table) table.innerHTML = `<div class="empty-state"><p>Select or scan a Java workspace above to inspect Java file statistics, AST methods, attributes, and source code.</p><button type="button" class="btn btn-primary btn-sm" data-tooltip="Select a Java workspace folder to scan" onclick="openWorkspaceModal()">Select Folder &amp; Scan</button></div>`;
+                if (pagerBar) pagerBar.style.display = 'none';
+                document.getElementById('count-badge-methods').textContent = '0';
+                document.getElementById('count-badge-attributes').textContent = '0';
                 return;
             }
+
+            const totalM = keys.reduce((acc, k) => acc + data[k].methods.length, 0);
+            const totalA = keys.reduce((acc, k) => acc + data[k].attributes.length, 0);
+            const allBtn = document.createElement('button');
+            allBtn.type = 'button';
+            allBtn.id = 'tree-file-all';
+            allBtn.className = 'tree-file-btn';
+            allBtn.setAttribute('data-tooltip', 'Show all scanned Java files');
+            allBtn.onclick = () => selectFile('__ALL__');
+            const allLbl = document.createElement('span');
+            allLbl.className = 'tree-file-name';
+            allLbl.textContent = 'All Java Files';
+            const allCnt = document.createElement('span');
+            allCnt.className = 'tree-count';
+            allCnt.textContent = `${totalM}m · ${totalA}a`;
+            allBtn.append(allLbl, allCnt);
+            container.appendChild(allBtn);
 
             const dirs = Object.groupBy(keys, k => data[k].pkg || 'default');
 
@@ -3709,37 +3885,51 @@
                 });
             });
 
-            if (!activeFile || !data[activeFile]) activeFile = keys[0];
+            if (!activeFile || (activeFile !== '__ALL__' && !data[activeFile])) activeFile = '__ALL__';
             selectFile(activeFile);
         }
 
         function filterFileTree() {
             const q = (document.getElementById('file-tree-search')?.value || '').toLowerCase().trim();
             document.querySelectorAll('#file-tree-container .tree-file-btn').forEach(btn => {
+                if (btn.id === 'tree-file-all') { btn.style.display = 'flex'; return; }
                 btn.style.display = btn.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
             });
         }
 
         function selectFile(fileKey) {
-            activeFile = fileKey;
-            const fileData = filesData[fileKey];
-            if (!fileData) return;
+            const keys = Object.keys(filesData);
+            if (!keys.length) return;
+            activeFile = (fileKey === '__ALL__' || !filesData[fileKey]) ? '__ALL__' : fileKey;
 
             document.querySelectorAll('#file-tree-container .tree-file-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(`tree-file-${sanitizeId(fileKey)}`)?.classList.add('active');
+            if (activeFile === '__ALL__') {
+                document.getElementById('tree-file-all')?.classList.add('active');
+                const totalM = keys.reduce((s, k) => s + filesData[k].methods.length, 0);
+                const totalA = keys.reduce((s, k) => s + filesData[k].attributes.length, 0);
+                document.getElementById('analysis-pkg-label').textContent = 'All Packages';
+                document.getElementById('analysis-file-header').textContent = `All Java Files (${keys.length})`;
+                document.getElementById('count-badge-files').textContent = String(keys.length);
+                document.getElementById('count-badge-methods').textContent = String(totalM);
+                document.getElementById('count-badge-attributes').textContent = String(totalA);
+            } else {
+                const fileData = filesData[activeFile];
+                document.getElementById(`tree-file-${sanitizeId(activeFile)}`)?.classList.add('active');
+                document.getElementById('analysis-pkg-label').textContent = fileData.pkg;
+                document.getElementById('analysis-file-header').textContent = fileData.file;
+                document.getElementById('count-badge-files').textContent = String(keys.length);
+                document.getElementById('count-badge-methods').textContent = String(fileData.methods.length);
+                document.getElementById('count-badge-attributes').textContent = String(fileData.attributes.length);
+            }
 
-            document.getElementById('analysis-pkg-label').textContent = fileData.pkg;
-            document.getElementById('analysis-file-header').textContent = fileData.file;
-            document.getElementById('count-badge-methods').textContent = String(fileData.methods.length);
-            document.getElementById('count-badge-attributes').textContent = String(fileData.attributes.length);
-
+            astTableState.page = 1;
             if (activeSubTab === 'source') renderSourceCodeView();
             else renderAnalysisTable();
         }
 
         function toggleTableSubTab(tabKey) {
             activeSubTab = tabKey;
-            ['methods', 'attributes', 'source'].forEach(k => {
+            ['files', 'methods', 'attributes', 'source'].forEach(k => {
                 const tabBtn = document.getElementById(`subtab-${k}`);
                 if (!tabBtn) return;
                 const active = k === tabKey;
@@ -3750,8 +3940,10 @@
             const tableArea = document.getElementById('table-content-area');
             const sourceArea = document.getElementById('source-code-view');
             const modChips = document.getElementById('mod-filters-container');
+            const pagerBar = document.getElementById('ast-pagination-bar');
             if (tabKey === 'source') {
                 if (tableArea) tableArea.style.display = 'none';
+                if (pagerBar) pagerBar.style.display = 'none';
                 if (sourceArea) sourceArea.style.display = 'flex';
                 if (modChips) modChips.style.display = 'none';
                 renderSourceCodeView();
@@ -3762,6 +3954,9 @@
                 }
                 if (sourceArea) sourceArea.style.display = 'none';
                 if (modChips) modChips.style.display = 'flex';
+                astTableState.page = 1;
+                astTableState.sortKey = null;
+                astTableState.colFilters = {};
                 renderAnalysisTable();
             }
         }
@@ -3770,6 +3965,7 @@
             currentModifierFilter = filter;
             document.querySelectorAll('#mod-filters-container .chip').forEach(c => c.classList.remove('active'));
             btnEl?.classList.add('active');
+            astTableState.page = 1;
             renderAnalysisTable();
         }
 
@@ -3780,137 +3976,388 @@
             document.querySelectorAll('#mod-filters-container .chip').forEach(c => {
                 c.classList.toggle('active', c.dataset.mod === 'all');
             });
+            astTableState.colFilters = {};
+            astTableState.page = 1;
+            document.querySelectorAll('#table-content-area .col-filter-input, #table-content-area .col-filter-select').forEach(el => {
+                el.value = '';
+            });
             renderAnalysisTable();
         }
 
-        function renderModifierBadge(mod) {
-            const m = (mod || '').toLowerCase().trim();
-            if (m === 'public') return `<span class="badge badge-sky">${escapeHTML(mod)}</span>`;
-            if (m === 'private') return `<span class="badge badge-rose">${escapeHTML(mod)}</span>`;
-            if (m === 'protected' || m === 'static') return `<span class="badge badge-amber">${escapeHTML(mod)}</span>`;
-            if (m === 'final') return `<span class="badge badge-emerald">${escapeHTML(mod)}</span>`;
-            return `<span class="badge">${escapeHTML(mod)}</span>`;
+        function setAstPageSize(sizeVal) {
+            astTableState.pageSize = Math.max(10, parseInt(sizeVal, 10) || 25);
+            astTableState.page = 1;
+            renderAnalysisTable();
+        }
+
+        function goToAstPage(targetPage) {
+            astTableState.page = Math.max(1, Math.min(astTableState.totalPages || 1, targetPage));
+            renderAnalysisTable();
+        }
+
+        function toggleAstSort(colKey, colType) {
+            if (astTableState.sortKey === colKey) {
+                astTableState.sortDir = astTableState.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                astTableState.sortKey = colKey;
+                astTableState.sortDir = 'asc';
+                astTableState.sortType = colType || 'string';
+            }
+            astTableState.page = 1;
+            renderAnalysisTable();
+        }
+
+        function formatBodyType(m) {
+            if (m.bodyClassification === 'ABSTRACT_OR_INTERFACE') return 'Abstract / Interface';
+            if (m.isStub) return `Stub (${m.stubReason})`;
+            if (m.bodyClassification === 'CONSTRUCTOR') return 'Constructor';
+            if (m.bodyClassification === 'POJO_ACCESSOR') return 'POJO Accessor';
+            return 'Business Code';
+        }
+
+        function getAstRows(tabKey) {
+            const keys = Object.keys(filesData);
+            const scopedKeys = (tabKey === 'files' || activeFile === '__ALL__')
+                ? keys
+                : (filesData[activeFile] ? [activeFile] : []);
+
+            if (tabKey === 'files') {
+                return scopedKeys.map(k => {
+                    const f = filesData[k];
+                    const archSet = new Set();
+                    let mcCount = 0, pojoCount = 0, stubCount = 0, bizCount = 0;
+                    f.methods.forEach(m => {
+                        if (m.archetypeBadge) archSet.add(m.archetypeBadge);
+                        if (m.isMastercraft) mcCount++;
+                        if (m.archetypeBadge === 'POJO') pojoCount++;
+                        if (m.isStub) stubCount++;
+                        if (m.bodyClassification === 'BUSINESS_CODE') bizCount++;
+                    });
+                    f.attributes.forEach(a => {
+                        if (a.archetypeBadge) archSet.add(a.archetypeBadge);
+                        if (a.isMastercraft) mcCount++;
+                    });
+                    return {
+                        key: k,
+                        file: f.file,
+                        pkg: f.pkg,
+                        classifications: [...archSet].join(', ') || 'CLASS',
+                        methodsCount: f.methods.length,
+                        attrsCount: f.attributes.length,
+                        mastercraftCount: mcCount,
+                        pojoCount,
+                        stubCount,
+                        businessCount: bizCount,
+                        mods: new Set([...f.methods.flatMap(m => m.mods), ...f.attributes.flatMap(a => a.mods)]),
+                        hasMastercraft: mcCount > 0,
+                        hasStub: stubCount > 0
+                    };
+                });
+            }
+
+            if (tabKey === 'methods') {
+                return scopedKeys.flatMap(k => filesData[k].methods.map(m => ({
+                    ...m,
+                    signature: `${m.name}${m.params}`,
+                    classification: m.archetypeBadge || 'METHOD',
+                    origin: m.isMastercraft ? 'Mastercraft' : 'Custom',
+                    bodyType: formatBodyType(m),
+                    modsText: m.mods.join(' ') || '—',
+                    policy: m.mergerAction || '—'
+                })));
+            }
+
+            return scopedKeys.flatMap(k => filesData[k].attributes.map(a => ({
+                ...a,
+                classification: a.archetypeBadge || 'ATTR',
+                origin: a.isMastercraft ? 'Mastercraft' : 'Custom',
+                constraint: a.isPrimaryKey ? 'Primary Key' : (a.isMandatory ? 'Mandatory' : 'Optional'),
+                modsText: a.mods.join(' ') || '—'
+            })));
+        }
+
+        function matchesAstNumericFilter(numVal, rawExpr) {
+            const expr = String(rawExpr || '').trim();
+            if (!expr) return true;
+            const n = Number(numVal) || 0;
+            const m = expr.match(/^(>=|<=|!=|=|>|<)\s*(-?\d+(?:\.\d+)?)$/);
+            if (m) {
+                const target = parseFloat(m[2]);
+                if (m[1] === '>=') return n >= target;
+                if (m[1] === '<=') return n <= target;
+                if (m[1] === '>') return n > target;
+                if (m[1] === '<') return n < target;
+                if (m[1] === '!=') return n !== target;
+                if (m[1] === '=') return n === target;
+            }
+            if (/^-?\d+(?:\.\d+)?$/.test(expr)) return n === parseFloat(expr);
+            return String(n).includes(expr);
+        }
+
+        function matchesAstGlobalChip(row, tabKey) {
+            if (currentModifierFilter === 'all') return true;
+            if (tabKey === 'files') {
+                if (currentModifierFilter === 'mastercraft') return row.hasMastercraft;
+                if (currentModifierFilter === 'stubs') return row.hasStub;
+                return row.mods.has(currentModifierFilter);
+            }
+            if (currentModifierFilter === 'mastercraft') return row.isMastercraft;
+            if (currentModifierFilter === 'stubs') return tabKey === 'methods' && row.isStub;
+            return row.mods.includes(currentModifierFilter);
+        }
+
+        function buildAstTableScaffold(tabKey, cols, rawRows) {
+            const tableId = `ast-${tabKey}-table`;
+            const table = document.createElement('table');
+            table.id = tableId;
+            table.className = 'data-table mobile-cards';
+            table.dataset.astManaged = '1';
+
+            const cap = document.createElement('caption');
+            cap.className = 'sr-only';
+            cap.textContent = tabKey === 'files' ? 'Java File Statistics' : (tabKey === 'methods' ? 'AST Method Signatures' : 'AST Field Attributes');
+            table.appendChild(cap);
+
+            const thead = document.createElement('thead');
+            const sortRow = document.createElement('tr');
+            const filterRow = document.createElement('tr');
+            filterRow.className = 'th-filter-row';
+
+            cols.forEach(c => {
+                const th = document.createElement('th');
+                th.scope = 'col';
+                if (c.num) th.className = 'num';
+                if (c.type === 'number') th.dataset.type = 'number';
+                th.dataset.colKey = c.key;
+
+                if (c.type === 'none') {
+                    th.textContent = c.label;
+                } else {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'th-sort-btn';
+                    btn.setAttribute('aria-description', 'Sortable');
+                    btn.setAttribute('data-tooltip', `Sort by ${c.label}`);
+                    btn.innerHTML = `<span>${escapeHTML(c.label)}</span>${SORT_CHEVRON_SVG}`;
+                    btn.addEventListener('click', () => toggleAstSort(c.key, c.type));
+                    th.appendChild(btn);
+                }
+                sortRow.appendChild(th);
+
+                const fth = document.createElement('th');
+                if (c.filter === 'select') {
+                    const sel = document.createElement('select');
+                    sel.className = 'col-filter-select';
+                    sel.setAttribute('aria-label', `Filter ${c.label}`);
+                    sel.dataset.colKey = c.key;
+                    const optAll = document.createElement('option');
+                    optAll.value = '';
+                    optAll.textContent = 'All';
+                    sel.appendChild(optAll);
+                    const distinct = [...new Set(rawRows.map(r => String(r[c.key] ?? '')).filter(Boolean))].sort((a, b) => TABLE_COLLATOR.compare(a, b));
+                    distinct.forEach(val => {
+                        const opt = document.createElement('option');
+                        opt.value = val;
+                        opt.textContent = val;
+                        sel.appendChild(opt);
+                    });
+                    sel.value = astTableState.colFilters[c.key] || '';
+                    sel.addEventListener('change', () => {
+                        if (sel.value) astTableState.colFilters[c.key] = sel.value;
+                        else delete astTableState.colFilters[c.key];
+                        astTableState.page = 1;
+                        renderAnalysisTable();
+                    });
+                    fth.appendChild(sel);
+                } else if (c.filter === 'text' || c.filter === 'number') {
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.className = 'col-filter-input';
+                    inp.placeholder = c.placeholder || 'Filter…';
+                    inp.setAttribute('aria-label', `Filter ${c.label}`);
+                    inp.dataset.colKey = c.key;
+                    inp.value = astTableState.colFilters[c.key] || '';
+                    inp.addEventListener('input', () => {
+                        const v = inp.value;
+                        if (v.trim()) astTableState.colFilters[c.key] = v;
+                        else delete astTableState.colFilters[c.key];
+                        astTableState.page = 1;
+                        renderAnalysisTable();
+                    });
+                    fth.appendChild(inp);
+                }
+                filterRow.appendChild(fth);
+            });
+
+            thead.append(sortRow, filterRow);
+            table.appendChild(thead);
+            table.appendChild(document.createElement('tbody'));
+            return table;
         }
 
         function renderAnalysisTable() {
             const area = document.getElementById('table-content-area');
+            const pagerBar = document.getElementById('ast-pagination-bar');
             if (!area) return;
-            const fileData = filesData[activeFile];
-            if (!fileData) return;
+            const keys = Object.keys(filesData);
+            if (!keys.length || activeSubTab === 'source') return;
+
+            const tabKey = AST_COLUMNS[activeSubTab] ? activeSubTab : 'files';
+            const cols = AST_COLUMNS[tabKey];
+            const rawRows = getAstRows(tabKey);
+
+            const needsRebuild = astTableState.renderedTab !== tabKey
+                || astTableState.renderedVersion !== astDataVersion
+                || astTableState.renderedScope !== activeFile
+                || !area.querySelector(`table[data-ast-managed="1"]`);
+
+            let table = area.querySelector(`table[data-ast-managed="1"]`);
+            if (needsRebuild) {
+                table = buildAstTableScaffold(tabKey, cols, rawRows);
+                area.replaceChildren(table);
+                astTableState.renderedTab = tabKey;
+                astTableState.renderedVersion = astDataVersion;
+                astTableState.renderedScope = activeFile;
+            }
+
+            // Update aria-sort indicators cleanly without rebuilding controls
+            table.tHead?.rows[0] && [...table.tHead.rows[0].cells].forEach(th => {
+                if (th.dataset.colKey === astTableState.sortKey) {
+                    th.setAttribute('aria-sort', astTableState.sortDir === 'asc' ? 'ascending' : 'descending');
+                } else {
+                    th.removeAttribute('aria-sort');
+                }
+            });
 
             const q = (document.getElementById('analysis-table-search')?.value || '').toLowerCase().trim();
-
-            if (activeSubTab === 'methods') {
-                let items = fileData.methods;
-                if (currentModifierFilter === 'mastercraft') items = items.filter(m => m.isMastercraft);
-                else if (currentModifierFilter === 'stubs') items = items.filter(m => m.isStub);
-                else if (currentModifierFilter !== 'all') items = items.filter(m => m.mods.includes(currentModifierFilter));
-                if (q) items = items.filter(m => `${m.name} ${m.ret} ${m.params} ${m.archetypeBadge} ${m.stubReason} ${m.mastercraftReason}`.toLowerCase().includes(q));
-
-                if (items.length === 0) {
-                    area.innerHTML = `<div class="empty-state"><p>No methods match the current filter.</p><button type="button" class="btn btn-sm" data-tooltip="Reset method search and modifier filters" onclick="clearAnalysisSearch()">Clear Filters</button></div>`;
-                    return;
+            const colFilters = astTableState.colFilters;
+            let filtered = rawRows.filter(row => {
+                if (!matchesAstGlobalChip(row, tabKey)) return false;
+                if (q) {
+                    const hay = cols.filter(c => c.type !== 'none').map(c => String(row[c.key] ?? '')).join(' ').toLowerCase();
+                    if (!hay.includes(q)) return false;
                 }
+                for (const c of cols) {
+                    const fv = colFilters[c.key];
+                    if (!fv) continue;
+                    const cellVal = row[c.key];
+                    if (c.filter === 'select') {
+                        if (String(cellVal ?? '').toLowerCase() !== fv.toLowerCase()) return false;
+                    } else if (c.filter === 'number') {
+                        if (!matchesAstNumericFilter(cellVal, fv)) return false;
+                    } else if (c.filter === 'text') {
+                        if (!String(cellVal ?? '').toLowerCase().includes(fv.toLowerCase().trim())) return false;
+                    }
+                }
+                return true;
+            });
 
-                const tableId = activeSubTab === 'methods' ? 'ast-methods-table' : 'ast-attributes-table';
-                const table = document.createElement('table');
-                table.id = tableId;
-                table.className = 'data-table mobile-cards';
-                table.innerHTML = `<caption class="sr-only">${activeSubTab === 'methods' ? 'AST Method Signatures' : 'AST Field Attributes'}</caption>${buildSortableHeadHtml(tableId, [
-                    { label: 'Method & Classification', sortable: true },
-                    { label: 'Return', sortable: true },
-                    { label: 'Modifiers', sortable: true },
-                    { label: 'Policy', sortable: true },
-                    { label: 'Params', sortable: true, num: true, type: 'number' },
-                    { label: 'Actions', sortable: false, num: true }
-                ])}<tbody></tbody>`;
-                const tbody = table.querySelector('tbody');
-
-                items.forEach((m, idx) => {
-                    const tr = document.createElement('tr');
-                    tr.className = 'row-stagger';
-                    tr.style.setProperty('--row-delay', `${Math.min(idx, 7) * 30}ms`);
-
-                    const archHtml = m.archetypeBadge
-                        ? `<span class="badge" style="color:${m.archetypeColor};border-color:${m.archetypeColor}55;background:${m.archetypeColor}18;" title="${escapeHTML(m.archetypeLabel)}">${escapeHTML(m.archetypeBadge)}</span>`
-                        : '';
-                    const mcHtml = m.isMastercraft
-                        ? `<span class="badge badge-sky" title="Mastercraft: ${escapeHTML(m.mastercraftReason)}">Mastercraft</span>`
-                        : '';
-                    const stubHtml = m.isStub
-                        ? `<span class="badge badge-amber" title="Stub (${escapeHTML(m.stubReason)})">Stub</span>`
-                        : '';
-                    const tagList = [archHtml, mcHtml, stubHtml].filter(Boolean).join('');
-                    const tagWrap = tagList ? `<span class="badge-stack">${tagList}</span>` : '';
-                    const modsHtml = m.mods.map(renderModifierBadge).join(' ') || '—';
-                    const policyHtml = m.mergerAction ? `<span class="badge">${escapeHTML(m.mergerAction)}</span>` : '—';
-
-                    tr.innerHTML = `
-                        <td data-label="Method" data-value="${escapeHTML(m.name)}">${tagWrap}<span class="cell-ident">${escapeHTML(m.name)}</span><span class="cell-sig-params">${escapeHTML(m.params)}</span></td>
-                        <td data-label="Return"><span class="cell-type">${escapeHTML(m.ret)}</span></td>
-                        <td data-label="Modifiers">${modsHtml}</td>
-                        <td data-label="Policy">${policyHtml}</td>
-                        <td data-label="Params" class="num" data-value="${escapeHTML(m.paramCount)}"><span class="badge">${escapeHTML(m.paramCount)}</span></td>
-                        <td data-label="Actions" class="num"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" data-tooltip="Copy method signature to clipboard">Copy</button></td>
-                    `;
-                    tr.querySelector('.copy-sig-btn').dataset.copy = `${m.name}${m.params}`;
-                    tbody.appendChild(tr);
+            if (astTableState.sortKey) {
+                const k = astTableState.sortKey;
+                const factor = astTableState.sortDir === 'asc' ? 1 : -1;
+                const isNum = astTableState.sortType === 'number';
+                filtered = filtered.toSorted((a, b) => {
+                    const va = a[k] ?? '';
+                    const vb = b[k] ?? '';
+                    return factor * (isNum ? ((Number(va) || 0) - (Number(vb) || 0)) : TABLE_COLLATOR.compare(String(va), String(vb)));
                 });
-                area.replaceChildren(table);
-                initSortableTable(table);
+            }
+
+            const totalFiltered = filtered.length;
+            const pageSize = astTableState.pageSize || 25;
+            const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+            astTableState.totalPages = totalPages;
+            astTableState.page = Math.max(1, Math.min(totalPages, astTableState.page));
+            const startIdx = (astTableState.page - 1) * pageSize;
+            const paged = filtered.slice(startIdx, startIdx + pageSize);
+
+            const tbody = table.tBodies[0];
+            tbody.textContent = '';
+
+            if (paged.length === 0) {
+                const emptyTr = document.createElement('tr');
+                emptyTr.setAttribute('data-static-row', '1');
+                emptyTr.innerHTML = `<td colspan="${cols.length}" class="td-empty-note">No matching rows found. <button type="button" class="btn btn-sm" data-tooltip="Reset all table filters" onclick="clearAnalysisSearch()">Clear Filters</button></td>`;
+                tbody.appendChild(emptyTr);
             } else {
-                let items = fileData.attributes;
-                if (currentModifierFilter === 'mastercraft') items = items.filter(a => a.isMastercraft);
-                else if (currentModifierFilter === 'stubs') items = [];
-                else if (currentModifierFilter !== 'all') items = items.filter(a => a.mods.includes(currentModifierFilter));
-                if (q) items = items.filter(a => `${a.name} ${a.type} ${a.init} ${a.archetypeBadge} ${a.archetypeLabel} ${a.mastercraftReason}`.toLowerCase().includes(q));
-
-                if (items.length === 0) {
-                    area.innerHTML = `<div class="empty-state"><p>No attributes match the current filter.</p><button type="button" class="btn btn-sm" data-tooltip="Reset field search and modifier filters" onclick="clearAnalysisSearch()">Clear Filters</button></div>`;
-                    return;
-                }
-
-                const tableId = 'ast-attributes-table';
-                const table = document.createElement('table');
-                table.id = tableId;
-                table.className = 'data-table mobile-cards';
-                table.innerHTML = `<caption class="sr-only">AST Field Attributes</caption>${buildSortableHeadHtml(tableId, [
-                    { label: 'Attribute & Classification', sortable: true },
-                    { label: 'Data Type', sortable: true },
-                    { label: 'Modifiers', sortable: true },
-                    { label: 'Initializer', sortable: true },
-                    { label: 'Actions', sortable: false, num: true }
-                ])}<tbody></tbody>`;
-                const tbody = table.querySelector('tbody');
-
-                items.forEach((a, idx) => {
+                const frag = document.createDocumentFragment();
+                paged.forEach((row, idx) => {
                     const tr = document.createElement('tr');
                     tr.className = 'row-stagger';
-                    tr.style.setProperty('--row-delay', `${Math.min(idx, 7) * 30}ms`);
-                    const archHtml = a.archetypeBadge
-                        ? `<span class="badge" style="color:${a.archetypeColor};border-color:${a.archetypeColor}55;background:${a.archetypeColor}18;" title="${escapeHTML(a.archetypeLabel)}">${escapeHTML(a.archetypeBadge)}</span>`
-                        : '';
-                    const mcHtml = a.isMastercraft
-                        ? `<span class="badge badge-sky" title="Mastercraft: ${escapeHTML(a.mastercraftReason)}">Mastercraft</span>`
-                        : '';
-                    const keyHtml = a.isPrimaryKey
-                        ? `<span class="badge badge-emerald" title="Primary Key attribute">PK</span>`
-                        : (a.isMandatory ? `<span class="badge badge-amber" title="Mandatory / non-nullable attribute">Mandatory</span>` : '');
-                    const tagList = [archHtml, mcHtml, keyHtml].filter(Boolean).join('');
-                    const tagWrap = tagList ? `<span class="badge-stack">${tagList}</span>` : '';
-                    const modsHtml = a.mods.map(renderModifierBadge).join(' ') || '—';
-                    tr.innerHTML = `
-                        <td data-label="Attribute" data-value="${escapeHTML(a.name)}">${tagWrap}<span class="cell-ident">${escapeHTML(a.name)}</span></td>
-                        <td data-label="Type"><span class="cell-type">${escapeHTML(a.type)}</span></td>
-                        <td data-label="Modifiers">${modsHtml}</td>
-                        <td data-label="Initializer"><span class="cell-init">${escapeHTML(a.init)}</span></td>
-                        <td data-label="Actions" class="num"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" data-tooltip="Copy field name to clipboard">Copy</button></td>
-                    `;
-                    tr.querySelector('.copy-sig-btn').dataset.copy = a.name;
-                    tbody.appendChild(tr);
+                    tr.style.setProperty('--row-delay', `${Math.min(idx, 7) * 20}ms`);
+
+                    if (tabKey === 'files') {
+                        tr.innerHTML = `
+                            <td data-label="File"><button type="button" class="ast-file-jump" data-tooltip="Inspect ${escapeHTML(row.file)} methods">${escapeHTML(row.file)}</button></td>
+                            <td data-label="Package">${escapeHTML(row.pkg)}</td>
+                            <td data-label="Classification" title="${escapeHTML(row.classifications)}"><span class="ast-cls-val">${escapeHTML(row.classifications)}</span></td>
+                            <td data-label="Methods" class="num">${row.methodsCount}</td>
+                            <td data-label="Attrs" class="num">${row.attrsCount}</td>
+                            <td data-label="Mastercraft" class="num ${row.mastercraftCount > 0 ? 'ast-cls-mc' : 'ast-cls-muted'}">${row.mastercraftCount}</td>
+                            <td data-label="POJOs" class="num ${row.pojoCount === 0 ? 'ast-cls-muted' : ''}">${row.pojoCount}</td>
+                            <td data-label="Stubs" class="num ${row.stubCount > 0 ? 'ast-cls-stub' : 'ast-cls-muted'}">${row.stubCount}</td>
+                            <td data-label="Business" class="num ${row.businessCount === 0 ? 'ast-cls-muted' : ''}">${row.businessCount}</td>
+                            <td data-label="Actions" class="num"><button type="button" class="btn btn-sm btn-ghost ast-open-file-btn" data-tooltip="Open ${escapeHTML(row.file)} methods">Inspect</button></td>
+                        `;
+                        const jump = () => { selectFile(row.key); toggleTableSubTab('methods'); };
+                        tr.querySelector('.ast-file-jump').addEventListener('click', jump);
+                        tr.querySelector('.ast-open-file-btn').addEventListener('click', jump);
+                    } else if (tabKey === 'methods') {
+                        const clsHtml = `<span class="ast-cls-val" title="${escapeHTML(row.archetypeLabel)}">${escapeHTML(row.classification)}</span>`;
+                        const origCls = row.isMastercraft ? 'ast-cls-mc' : 'ast-cls-muted';
+                        const bodyCls = row.isStub ? 'ast-cls-stub' : '';
+                        tr.innerHTML = `
+                            <td data-label="File">${escapeHTML(row.fileName)}</td>
+                            <td data-label="Method"><span class="cell-ident">${escapeHTML(row.name)}</span><span class="cell-sig-params">${escapeHTML(row.params)}</span></td>
+                            <td data-label="Return"><span class="cell-type">${escapeHTML(row.ret)}</span></td>
+                            <td data-label="Classification">${clsHtml}</td>
+                            <td data-label="Origin"><span class="${origCls}" title="${escapeHTML(row.mastercraftReason)}">${escapeHTML(row.origin)}</span></td>
+                            <td data-label="Body / Status"><span class="${bodyCls}">${escapeHTML(row.bodyType)}</span></td>
+                            <td data-label="Modifiers">${escapeHTML(row.modsText)}</td>
+                            <td data-label="Policy">${escapeHTML(row.policy)}</td>
+                            <td data-label="Params" class="num">${row.paramCount}</td>
+                            <td data-label="Actions" class="num"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" data-tooltip="Copy method signature to clipboard">Copy</button></td>
+                        `;
+                        tr.querySelector('.copy-sig-btn').dataset.copy = row.signature;
+                    } else {
+                        const clsHtml = `<span class="ast-cls-val" title="${escapeHTML(row.archetypeLabel)}">${escapeHTML(row.classification)}</span>`;
+                        const origCls = row.isMastercraft ? 'ast-cls-mc' : 'ast-cls-muted';
+                        const conCls = row.isPrimaryKey ? 'ast-cls-pk' : (row.isMandatory ? 'ast-cls-stub' : 'ast-cls-muted');
+                        tr.innerHTML = `
+                            <td data-label="File">${escapeHTML(row.fileName)}</td>
+                            <td data-label="Attribute"><span class="cell-ident">${escapeHTML(row.name)}</span></td>
+                            <td data-label="Data Type"><span class="cell-type">${escapeHTML(row.type)}</span></td>
+                            <td data-label="Classification">${clsHtml}</td>
+                            <td data-label="Origin"><span class="${origCls}" title="${escapeHTML(row.mastercraftReason)}">${escapeHTML(row.origin)}</span></td>
+                            <td data-label="Constraint"><span class="${conCls}">${escapeHTML(row.constraint)}</span></td>
+                            <td data-label="Modifiers">${escapeHTML(row.modsText)}</td>
+                            <td data-label="Initializer"><span class="cell-init">${escapeHTML(row.init)}</span></td>
+                            <td data-label="Actions" class="num"><button type="button" class="btn btn-sm btn-ghost copy-sig-btn" data-tooltip="Copy field name to clipboard">Copy</button></td>
+                        `;
+                        tr.querySelector('.copy-sig-btn').dataset.copy = row.name;
+                    }
+                    frag.appendChild(tr);
                 });
-                area.replaceChildren(table);
-                initSortableTable(table);
+                tbody.appendChild(frag);
+            }
+
+            // Update Pagination & Active Filter Indicators
+            if (pagerBar) {
+                pagerBar.style.display = 'flex';
+                const fromNum = totalFiltered === 0 ? 0 : startIdx + 1;
+                const toNum = Math.min(totalFiltered, startIdx + paged.length);
+                const filterNote = totalFiltered !== rawRows.length ? ` (filtered from ${rawRows.length})` : '';
+                document.getElementById('ast-page-info').textContent = `Showing ${fromNum}–${toNum} of ${totalFiltered}${filterNote}`;
+                document.getElementById('ast-page-indicator').textContent = `Page ${astTableState.page} of ${totalPages}`;
+                document.getElementById('ast-page-first').disabled = astTableState.page <= 1;
+                document.getElementById('ast-page-prev').disabled = astTableState.page <= 1;
+                document.getElementById('ast-page-next').disabled = astTableState.page >= totalPages;
+                document.getElementById('ast-page-last').disabled = astTableState.page >= totalPages;
+            }
+            const clearBtn = document.getElementById('ast-clear-filters-btn');
+            if (clearBtn) {
+                const hasActive = Boolean(q || currentModifierFilter !== 'all' || Object.keys(colFilters).length > 0);
+                clearBtn.style.display = hasActive ? 'inline-flex' : 'none';
             }
         }
 
@@ -4042,7 +4489,8 @@
             const lcount = document.getElementById('source-view-lines-count');
             const badge = document.getElementById('source-view-origin-badge');
             if (!container) return;
-            const fileData = filesData[activeFile];
+            const targetKey = (activeFile && activeFile !== '__ALL__' && filesData[activeFile]) ? activeFile : Object.keys(filesData)[0];
+            const fileData = targetKey ? filesData[targetKey] : null;
             if (!fileData) {
                 container.innerHTML = `<div class="empty-state"><p>Select a Java file from the tree.</p></div>`;
                 return;
@@ -4130,7 +4578,8 @@
 
         function downloadSourceFile() {
             if (!activeRawSourceCode) return;
-            const filename = filesData[activeFile]?.file || 'Source.java';
+            const targetKey = (activeFile && activeFile !== '__ALL__' && filesData[activeFile]) ? activeFile : Object.keys(filesData)[0];
+            const filename = filesData[targetKey]?.file || 'Source.java';
             triggerFileDownload(new Blob([activeRawSourceCode], { type: 'text/plain;charset=utf-8' }), filename);
         }
 
@@ -4242,7 +4691,7 @@
         function renderEmptyDiffState() {
             document.getElementById('diff-selected-file-label').textContent = 'Select a changed file…';
             document.getElementById('compare-file-header-label').textContent = '—';
-            const emptyHtml = `<div class="empty-state"><p>No AST delta data available yet.</p><button type="button" class="btn btn-sm" data-tooltip="Diff bundled samples/v1 against samples/v2" onclick="quickRunSampleCompare()">Compare samples/v1 → v2</button></div>`;
+            const emptyHtml = `<div class="empty-state"><p>Enter baseline and generated folder paths above to diff AST changes.</p><button type="button" class="btn btn-sm" data-tooltip="Select baseline folder path" onclick="triggerFolderBrowse('compare-base-input')">Select Baseline Folder</button></div>`;
             document.getElementById('compare-left-code-pane').innerHTML = emptyHtml;
             document.getElementById('compare-right-code-pane').innerHTML = emptyHtml;
             document.getElementById('compare-delta-grid').replaceChildren();
@@ -4576,19 +5025,6 @@
         function runAnalysisFromTab() {
             if (!validateRequiredPath('analysis-source-input', 'analysis-path-err')) return;
             triggerRealAnalyze(document.getElementById('analysis-source-input').value.trim(), false);
-        }
-
-        function quickRunSampleAnalyze() {
-            fillInput('analysis-source-input', 'samples/v1');
-            switchTab('analysis');
-            triggerRealAnalyze('samples/v1', false);
-        }
-
-        function quickRunSampleCompare() {
-            fillInput('compare-base-input', 'samples/v1');
-            fillInput('compare-feature-input', 'samples/v2');
-            switchTab('compare');
-            runCompare();
         }
 
         function triggerRealAnalyze(wsPath, stayOnDashboard = true) {

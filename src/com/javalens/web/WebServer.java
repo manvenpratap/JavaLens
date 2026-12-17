@@ -644,8 +644,8 @@ public class WebServer {
             } catch (Exception ignored) {}
         }
 
-        // 4. Fallback discovery in standard locations
-        for (String fallback : new String[]{"java_analysis_output", "test_out/report_out", "test_out", "out", "."}) {
+        // 4. Fallback discovery only in user output folders (never test/sample dirs)
+        for (String fallback : new String[]{"java_analysis_output", "out"}) {
             Path fb = Paths.get(fallback);
             if (Files.exists(fb) && Files.isDirectory(fb)) {
                 try (var stream = Files.walk(fb, 3)) {
@@ -655,21 +655,6 @@ public class WebServer {
                     if (latest != null) return latest;
                 } catch (Exception ignored) {}
             }
-        }
-
-        // 5. If no run directory exists, auto-generate a fresh report so downloads never 404
-        try {
-            if (config.getExistingPath() == null || !Files.exists(Paths.get(config.getExistingPath()))) {
-                config.setExistingPath(Files.exists(Paths.get("samples/v1")) ? "samples/v1" : "test_workspace/v1");
-            }
-            if (config.getGeneratedPath() == null || !Files.exists(Paths.get(config.getGeneratedPath()))) {
-                config.setGeneratedPath(Files.exists(Paths.get("samples/v2")) ? "samples/v2" : "test_workspace/v2");
-            }
-            config.setOutputDir("java_analysis_output");
-            Path reportCsv = ReportGenerator.generateFullReport(config);
-            return reportCsv.getParent();
-        } catch (Exception e) {
-            System.err.println("Warning: Auto-generating baseline report failed: " + e.getMessage());
         }
 
         return null;
