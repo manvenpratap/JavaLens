@@ -1302,8 +1302,8 @@
         /* Resizable Split Workbench (AST Analysis) */
         .split-workbench {
             display: flex;
-            min-height: 440px;
-            height: clamp(460px, calc(100dvh - 280px), 740px);
+            min-height: 460px;
+            height: clamp(500px, calc(100dvh - 210px), 840px);
             border-radius: var(--radius-lg);
             border: 1px solid var(--color-rule);
             background: var(--color-paper-2);
@@ -2362,6 +2362,11 @@
                                 <div style="display:flex;flex-wrap:wrap;gap:var(--space-xs);align-items:center;">
                                     <input type="text" id="analysis-table-search" class="input" style="width:220px;" placeholder="Filter files, methods, or fields…" oninput="astTableState.page=1;renderAnalysisTable()" aria-label="Filter files, methods, or fields">
                                     <button type="button" class="btn btn-sm" onclick="downloadActiveMethodsCsv()" data-tooltip="Export indexed method signatures as CSV">Export CSV</button>
+                                    <button type="button" id="analysis-cancel-btn" class="btn btn-sm btn-danger" style="display:none;" onclick="cancelActiveStream()" data-tooltip="Abort running AST scan">Cancel</button>
+                                    <button type="button" id="analysis-run-btn" class="btn btn-sm btn-primary" onclick="runAnalysisFromTab()" data-tooltip="Parse active workspace Java files or choose folder">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                        Parse AST
+                                    </button>
                                 </div>
                             </div>
 
@@ -2373,28 +2378,6 @@
                                 <div style="display:flex;gap:var(--space-xs);flex-shrink:0;">
                                     <button type="button" class="btn btn-sm" onclick="runAnalysisFromTab()" data-tooltip="Re-run AST scan on the selected path">Retry</button>
                                     <button type="button" class="btn btn-sm btn-ghost" onclick="hideEl('analysis-alert')" data-tooltip="Dismiss error banner">Dismiss</button>
-                                </div>
-                            </div>
-
-                            <div class="card">
-                                <div class="form-grid-2" style="align-items:end;">
-                                    <div class="field">
-                                        <div class="field-head">
-                                            <label for="analysis-source-input" class="field-label">Scan Path</label>
-                                        </div>
-                                        <div class="input-group">
-                                            <input id="analysis-source-input" class="input" type="text" value="" placeholder="e.g. src/main/java or /path/to/project" onblur="validateRequiredPath('analysis-source-input','analysis-path-err')" oninput="clearFieldError('analysis-source-input','analysis-path-err')" aria-describedby="analysis-path-err">
-                                            <button type="button" class="btn" onclick="triggerFolderBrowse('analysis-source-input')" data-tooltip="Browse local directory on server">Browse</button>
-                                        </div>
-                                        <div id="analysis-path-err" class="field-error"></div>
-                                    </div>
-                                    <div style="display:flex;justify-content:flex-end;gap:var(--space-xs);padding-bottom:var(--space-lg);">
-                                        <button type="button" id="analysis-cancel-btn" class="btn btn-danger" style="display:none;" onclick="cancelActiveStream()" data-tooltip="Abort running AST scan">Cancel</button>
-                                        <button type="button" id="analysis-run-btn" class="btn btn-primary" onclick="runAnalysisFromTab()" data-tooltip="Parse Java source files and classify members">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                                            Parse AST
-                                        </button>
-                                    </div>
                                 </div>
                             </div>
 
@@ -5010,8 +4993,9 @@
         }
 
         function runAnalysisFromTab() {
-            if (!validateRequiredPath('analysis-source-input', 'analysis-path-err')) return;
-            triggerRealAnalyze(document.getElementById('analysis-source-input').value.trim(), false);
+            const target = (activeWorkspace || document.getElementById('settings-source-folder')?.value || '').trim();
+            if (!target) { openWorkspaceModal(); return; }
+            triggerRealAnalyze(target, false);
         }
 
         function triggerRealAnalyze(wsPath, stayOnDashboard = true) {
@@ -5019,6 +5003,8 @@
             activeWorkspace = wsPath;
             document.getElementById('workspace-header-title').textContent = wsPath;
             document.getElementById('telemetry-workspace-label').textContent = wsPath;
+            const srcField = document.getElementById('settings-source-folder');
+            if (srcField) srcField.value = wsPath;
             setBusyState(true, 'analysis-cancel-btn', 'analysis-run-btn');
             logToTerminal(`[SYS] Scanning AST for ${wsPath}…`, 'info');
             saveDraft();
@@ -5170,7 +5156,6 @@
                 document.getElementById('workspace-header-title').textContent = cfg.sourceFolder;
                 document.getElementById('telemetry-workspace-label').textContent = cfg.sourceFolder;
                 document.getElementById('settings-source-folder').value = cfg.sourceFolder;
-                document.getElementById('analysis-source-input').value = cfg.sourceFolder;
             }
             if (cfg.threads) {
                 document.getElementById('settings-threads').value = cfg.threads;
@@ -5789,14 +5774,13 @@
             if (!validateRequiredPath('workspace-input-path', 'ws-path-err')) return;
             const ws = document.getElementById('workspace-input-path').value.trim();
             closeWorkspaceModal();
-            fillInput('analysis-source-input', ws);
             switchTab('analysis');
             triggerRealAnalyze(ws, false);
         }
 
         /* ── Local Draft Persistence (Vital State #8) ────────────────────────── */
         function saveDraft() {
-            const ids = ['analysis-source-input', 'compare-base-input', 'compare-feature-input', 'merge-dest', 'merge-src', 'merge-output', 'report-old-path', 'report-new-path'];
+            const ids = ['compare-base-input', 'compare-feature-input', 'merge-dest', 'merge-src', 'merge-output', 'report-old-path', 'report-new-path'];
             const draft = {};
             ids.forEach(id => { const el = document.getElementById(id); if (el) draft[id] = el.value; });
             localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
