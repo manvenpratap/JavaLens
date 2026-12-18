@@ -32,9 +32,7 @@
         "graphify",
         "application-architecture-and-api-strategy"
       ],
-      "excluded": [
-        "anti-ai-slop"
-      ]
+      "excluded": []
     },
     "mcps": {
       "required": [

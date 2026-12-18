@@ -5,7 +5,7 @@
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)]()
 [![Architecture](https://img.shields.io/badge/architecture-stream--based-purple.svg)]()
 
-**JavaLens** is a local-first, zero-external-dependency static analysis, archetype classification, semantic diff, and marker-guided codebase merge platform for **Java 17+** repositories. Powered directly by the OpenJDK **Java Compiler Tree API** (`com.sun.source.tree`), it pairs a **Foundry Obsidian & Drafting Vellum** single-file Web UI with a 256-color **Foundry Terminal CLI** and batch CSV/XLSX/ZIP reporting pipeline.
+**JavaLens** is a local-first, zero-external-dependency static analysis, archetype classification, semantic diff, and marker-guided codebase merge platform for **Java 17+** repositories. Powered directly by the OpenJDK **Java Compiler Tree API** (`com.sun.source.tree`), it pairs a single-file Web UI (`index.html`) with a 256-color Terminal CLI and batch CSV/XLSX/ZIP reporting pipeline.
 
 ---
 
@@ -15,7 +15,7 @@
 * **Configurable Archetypes, Mastercraft & STUB Detection**: Classifies BaNCS (`FETCH`, `MUTATE`, `TASK-OWN`, `TASK-COMMON`, `BATCH`, `PRE-BATCH`, `POST-BATCH`, `DG-SIMPLE`, `DG-PAGING`, `DG-CURSOR`, `DG-PAGE-CURS`, `DG-OP`, `CRUD`, `PERSISTENT`, `MSG-OBJECT`), Spring, and DDD presets plus custom rules (`PREFIX`, `REGEX`, `GLOB`, `STRUCTURAL`, `ANNOTATION`, `ANY`). Automatically flags **Mastercraft** generated code blocks/markers and empty/log-only **STUB** methods.
 * **Policy-Guided Semantic Merge Engine**: Splices marked blocks (`// START_MERGE ... // END_MERGE`) between versions while applying per-archetype policies (`MARKER_MERGE`, `PRESERVE_EXISTING`, `CLEAN_OVERWRITE`, `ADD_IF_MISSING`, `SKIP`) and auditing byte/line deltas, primary keys, and mandatory attributes.
 * **Unified Activity Report Pipeline**: Executes end-to-end **baseline scan -> feature scan -> semantic delta compare -> policy merge -> post-merge audit**, emitting lightweight CSVs first and generating XLSX, JSON, HTML, Markdown, XML, and ZIP bundles on demand.
-* **Foundry Web GUI (`-m server`)**: Embedded HTTP server hosting `index.html` (`dist/index.html` parity) with a custom `3A` Framed Tile (`J>`) SVG identity, Light Vellum / Dark Obsidian modes (`meta[name="color-scheme"]`), `Object.groupBy()` package tree, accessible sortable & `@container`-responsive stacked tables, live diff inspector, live archetype/merger rule editor (`/api/archetypes`), and dockable execution stream.
+* **Web Workbench GUI (`-m server`)**: Embedded HTTP server hosting `index.html` (`dist/index.html` parity) with package tree navigation, filterable & paginated AST statistics tables, live diff inspector, live archetype/merger rule editor (`/api/archetypes`), and execution stream output.
 * **Foundry Interactive CLI (`-i`) & Batch Mode**: 256-color copper/amber ANSI terminal workbench (`CliTheme`, `NO_COLOR`-safe) featuring `[J>]` header cards, grouped `--help`, shared progress bars, interactive `.conf`/archetype settings, `[S]` Web Server launch, and rounded Unicode preview tables.
 * **Self-Contained Fat JAR**: `./build.sh` compiles modular sources into `javalens.jar` bundled with `index.html`, `README.md`, `javalens.conf`, `analyzer.properties`, and `samples/`.
 
@@ -53,11 +53,11 @@ For native Mermaid blueprints and repository context, see [**`PROJECT_CONTEXT.md
 build.bat
 ```
 
-### 2. Launch the Foundry Web Workbench (Recommended)
+### 2. Launch the Web Workbench (Recommended)
 ```bash
 ./run.sh -m server
 ```
-Open **[http://localhost:8080](http://localhost:8080)** in your browser (uses Obsidian Dark by default and adapts to Vellum Light).
+Open **[http://localhost:8080](http://localhost:8080)** in your browser.
 
 ### 3. Launch the Interactive Terminal Workbench
 ```bash
@@ -227,7 +227,7 @@ javalens/
 │   └── ArchetypeConfigCheck.java       # Assert-based archetype, Mastercraft, STUB & .conf tests
 ├── docs/diagrams/                      # Archify interactive HTML & JSON specs (5 core diagrams)
 ├── wiki/                               # Authoritative GitHub Wiki Markdown & native Mermaid pages
-├── index.html                          # Foundry Obsidian/Vellum single-file SPA Web UI
+├── index.html                          # Single-file SPA Web UI
 ├── dist/index.html                     # Distribution-synced HTML copy (via ./pipeline.sh package)
 ├── javalens.conf                       # Primary configuration & archetype rule definitions
 ├── pipeline.sh / pipeline.config.json  # Universal Pipeline runner & configuration

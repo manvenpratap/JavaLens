@@ -53,7 +53,6 @@ ITEMS=(
   README.md
   PROJECT_CONTEXT.md
   PRODUCT.md
-  DESIGN.md
   AGENTS.md
 )
 

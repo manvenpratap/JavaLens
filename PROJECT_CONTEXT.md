@@ -1,9 +1,9 @@
 # JavaLens — Project Context & System Architecture
 
-**Last Updated:** 2026-12-18 04:24:22
+**Last Updated:** 2026-12-18 20:30:21
 
 > **Precision AST Static Analysis, Archetype Classification & Merge Telemetry Engine**  
-> High-performance zero-external-dependency codebase intelligence workbench powered by the standard JDK Java Compiler Tree API (`com.sun.source.tree`), pairing a **Foundry Obsidian / Drafting Vellum** single-file Web UI with a 256-color **Foundry CLI**.
+> High-performance zero-external-dependency codebase intelligence workbench powered by the standard JDK Java Compiler Tree API (`com.sun.source.tree`), pairing a single-file Web UI (`index.html`) with a color Terminal CLI (`CliTheme`).
 
 ---
 
@@ -27,7 +27,7 @@ flowchart TD
             Merge["Marker Merge Engine\n(Policy-Guided Splicing)"]
         end
 
-        Web["Foundry Web UI\n(Single-file index.html)"]
+        Web["Web Workbench UI\n(Single-file index.html)"]
         Reports["Multi-Format Reports\n(CSV, XLSX, JSON, HTML, ZIP)"]
     end
 
@@ -105,7 +105,7 @@ flowchart LR
     end
     subgraph S5["5. Outputs"]
         CSV["CSV & Export Bundles\n(CSV, XLSX, HTML, ZIP)"]
-        GUI["Foundry Web & CLI\n(index.html & CliTheme)"]
+        GUI["Web UI & Terminal CLI\n(index.html & CliTheme)"]
     end
 
     Java -->|"parse & classify"| Tree
@@ -140,6 +140,6 @@ stateDiagram-v2
 ## Implemented Capabilities (Current Status)
 - **JDK 17 Compiler Tree Core**: Multi-threaded `.java` parsing extracting attributes, constructors, methods, annotations, throws, and signature hashes (`JavaAnalyzer`, `ParserUtil`).
 - **Configurable Archetype, Mastercraft & STUB Engine**: BaNCS, Spring, and DDD presets plus runtime-editable JSON rules (`ArchetypeClassifier`, `ArchetypeRule`, `MergerRule`), 4 Data Getter subtypes (`DG-SIMPLE`, `DG-PAGING`, `DG-CURSOR`, `DG-PAGE-CURS`), Mastercraft boundary markers, and boilerplate/log-only STUB flagging.
-- **Foundry Web UI (`index.html` / `dist/index.html`)**: Light Vellum & Dark Obsidian parity (`meta[name="color-scheme"]`), custom `3A` Framed Tile SVG logo & favicon, `Object.groupBy` package explorer, sortable accessible tables (`commandfor="--sort"` + fallback), `@container (width < 36rem)` stacked mobile cards, side-by-side semantic diff viewer, and lazy multi-format report downloads.
+- **Web Workbench UI (`index.html` / `dist/index.html`)**: Embedded SPA for package & file statistics exploration, AST method/attribute inspection, side-by-side semantic diff viewing, marker-guided merge controls, live archetype/settings editing, and multi-format report downloads.
 - **Foundry Terminal CLI (`CliTheme`, `InteractiveCli`)**: 256-color copper/amber ANSI theme respecting `NO_COLOR`, aligned Unicode summary cards and tables, shared progress bars, interactive `.conf` + archetype settings menu, and `[S]` Web Server quick-launch.
 - **Verification & Packaging**: `./build.sh` fat JAR (`javalens.jar`), `./test.sh` 7-stage CLI/merge/report integration suite, `test/ArchetypeConfigCheck.java` assertions, and `./pipeline.sh` health & distribution parity automation.

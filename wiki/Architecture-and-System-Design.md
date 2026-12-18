@@ -1,6 +1,6 @@
 # JavaLens — Architecture & System Design
 
-> **Executive Overview**: High-performance, zero-external-dependency static analysis, archetype classification, semantic diffing, and marker-guided merge engine for Java 17+ repositories. Powered directly by the standard OpenJDK Compiler Tree API (`com.sun.source.tree`), JavaLens provides an interactive **Foundry Obsidian / Drafting Vellum** Web UI and a 256-color **Foundry Terminal CLI**.
+> **Executive Overview**: High-performance, zero-external-dependency static analysis, archetype classification, semantic diffing, and marker-guided merge engine for Java 17+ repositories. Powered directly by the standard OpenJDK Compiler Tree API (`com.sun.source.tree`), JavaLens provides an interactive single-file Web UI (`index.html`) and a 256-color Terminal CLI.
 
 All system architectures, synthesis workflows, comparison sequences, data pipelines, and engine lifecycles are embedded below as native Mermaid diagrams.
 
